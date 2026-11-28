@@ -9,7 +9,7 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { api, refreshSession, setAccessToken } from './api';
+import { api, refreshSession, setAccessToken } from '@/lib/api';
 
 export type User = {
   id: string;

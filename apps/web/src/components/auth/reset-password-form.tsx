@@ -6,10 +6,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import z from 'zod';
-import { Button, buttonClasses } from '@/components/button';
-import { TextField } from '@/components/text-field';
+import { Button, buttonClasses } from '@/components/ui/button';
+import { TextField } from '@/components/ui/text-field';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { errorMessage } from '@/lib/error-message';
 
 type ResetState = 'missing' | 'form' | 'success' | 'invalid';
 
@@ -49,7 +50,9 @@ const ResetPasswordSchema = z
 
 type ResetPasswordValues = z.infer<typeof ResetPasswordSchema>;
 
-export function ResetPasswordForm({ token }: { token: string | null }) {
+type ResetPasswordProps = { token: string | null };
+
+export function ResetPasswordForm({ token }: ResetPasswordProps) {
   const { status, signOut } = useAuth();
   const [state, setState] = useState<ResetState>(token ? 'form' : 'missing');
 
@@ -77,9 +80,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
       if (cause instanceof ApiError && cause.status !== 429) {
         setState('invalid');
       } else {
-        toast.error(
-          cause instanceof ApiError ? cause.message : 'Could not reach the server. Try again.',
-        );
+        toast.error(errorMessage(cause));
       }
       return;
     }
@@ -94,7 +95,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
 
     return (
       <div aria-live="polite">
-        <h1 className="mt-6 text-2xl font-semibold tracking-tight">{result.title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{result.title}</h1>
         <p className="mt-2 text-sm text-muted">{result.body}</p>
 
         <div className="mt-7 flex flex-col">
@@ -107,7 +108,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
   }
   return (
     <div aria-live="polite">
-      <h1 className="mt-6 text-2xl font-semibold tracking-tight">Set a new password</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Set a new password</h1>
       <p className="mt-2 text-sm text-muted">
         Choose a new password for your account. You will be signed out on every device.
       </p>
@@ -133,8 +134,8 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
           {...register('confirmPassword')}
         />
 
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Updating password' : 'Update password'}
+        <Button type="submit" loading={isSubmitting} loadingLabel="Updating password">
+          Update password
         </Button>
       </form>
     </div>

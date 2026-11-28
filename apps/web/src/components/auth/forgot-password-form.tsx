@@ -6,9 +6,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import z from 'zod';
-import { Button, buttonClasses } from '@/components/button';
-import { TextField } from '@/components/text-field';
-import { api, ApiError } from '@/lib/api';
+import { Button, buttonClasses } from '@/components/ui/button';
+import { TextField } from '@/components/ui/text-field';
+import { api } from '@/lib/api';
+import { errorMessage } from '@/lib/error-message';
 
 const forgotPassowrdSchema = z.object({
   email: z.email('Enter a valid email address.'),
@@ -38,9 +39,7 @@ export function ForgotPasswordForm() {
 
       setSentTo(email);
     } catch (cause) {
-      toast.error(
-        cause instanceof ApiError ? cause.message : 'Could not reach the server. Try again.',
-      );
+      toast.error(errorMessage(cause));
     }
   }
 
@@ -48,7 +47,7 @@ export function ForgotPasswordForm() {
     <div aria-live="polite">
       {sentTo ? (
         <>
-          <h1 className="mt-6 text-2xl font-semibold tracking-tight">Check your email</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Check your email</h1>
           <p className="mt-2 text-sm text-muted">
             If {sentTo} belongs to an account with a verified email, a reset link is on its way. The
             link expires in 1 hour.
@@ -62,7 +61,7 @@ export function ForgotPasswordForm() {
         </>
       ) : (
         <>
-          <h1 className="mt-6 text-2xl font-semibold tracking-tight">Reset your password</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Reset your password</h1>
           <p className="mt-2 text-sm text-muted">
             Enter the email on your account and we will send you a link to set a new password.
           </p>
@@ -77,8 +76,8 @@ export function ForgotPasswordForm() {
               {...register('email')}
             />
 
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Sending link' : 'Send reset link'}
+            <Button type="submit" loading={isSubmitting} loadingLabel="Sending link">
+              Send reset link
             </Button>
           </form>
 

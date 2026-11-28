@@ -1,6 +1,6 @@
 'use client';
 
-import { type FC, type SVGProps } from 'react';
+import type { FC, SVGProps } from 'react';
 import clsx from 'clsx';
 import MonitorIcon from '@/assets/icons/monitor.svg';
 import MoonIcon from '@/assets/icons/moon.svg';

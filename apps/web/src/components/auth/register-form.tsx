@@ -9,10 +9,12 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import DiscordIcon from '@/assets/icons/discord.svg';
-import { Button, buttonClasses } from '@/components/button';
-import { TextField } from '@/components/text-field';
-import { api, ApiError } from '@/lib/api';
+import { Button, buttonClasses } from '@/components/ui/button';
+import { Loader } from '@/components/ui/loader';
+import { TextField } from '@/components/ui/text-field';
+import { api } from '@/lib/api';
 import { type Session, useAuth } from '@/lib/auth-context';
+import { errorMessage } from '@/lib/error-message';
 
 const registerSchema = z.object({
   nickname: z
@@ -63,19 +65,21 @@ export function RegisterForm() {
       router.replace('/');
       toast.success(`Account created. Welcome, ${session.user.nickname}.`);
     } catch (cause) {
-      toast.error(
-        cause instanceof ApiError ? cause.message : 'Could not reach the server. Try again.',
-      );
+      toast.error(errorMessage(cause));
     }
   }
 
   if (status !== 'anonymous') {
-    return <p className="mt-6 text-sm text-muted">Checking your session</p>;
+    return (
+      <div className="flex justify-center py-10">
+        <Loader size={36} label="Checking your session" />
+      </div>
+    );
   }
 
   return (
     <>
-      <h1 className="mt-6 text-2xl font-semibold tracking-tight">Create an account</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Create an account</h1>
       <p className="mt-2 text-sm text-muted">
         Your nickname and tag together identify you in matches.
       </p>
@@ -126,8 +130,8 @@ export function RegisterForm() {
           />
         </div>
 
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Creating account' : 'Create account'}
+        <Button type="submit" loading={isSubmitting} loadingLabel="Creating account">
+          Create account
         </Button>
       </form>
 
