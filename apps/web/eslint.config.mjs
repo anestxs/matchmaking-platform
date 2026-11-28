@@ -7,6 +7,22 @@ export default defineConfig([
   ...nextTs,
   {
     rules: {
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
+      ],
+      '@typescript-eslint/no-import-type-side-effects': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['./*', '../*', '!./*.css'],
+              message: 'Import through the @/ alias instead of a relative path.',
+            },
+          ],
+        },
+      ],
       'import/no-duplicates': 'error',
       'import/order': [
         'error',

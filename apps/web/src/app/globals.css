@@ -77,6 +77,7 @@
 @theme {
   --animate-shimmer: shimmer 5s ease-in-out infinite;
   --animate-rise-in: card-in 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-loader-wave: loader-wave 1.2s ease-in-out infinite;
 
   @keyframes card-in {
     from {
@@ -96,6 +97,17 @@
     35%,
     100% {
       transform: translateX(160%);
+    }
+  }
+
+  @keyframes loader-wave {
+    0%,
+    60%,
+    100% {
+      opacity: 0.3;
+    }
+    30% {
+      opacity: 1;
     }
   }
 }

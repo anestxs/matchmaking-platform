@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { VerifyEmailPanel } from '@/components/verify-email-panel';
+import { VerifyEmailPanel } from '@/components/auth/verify-email-panel';
 
 export const metadata: Metadata = {
   title: 'Verify email',

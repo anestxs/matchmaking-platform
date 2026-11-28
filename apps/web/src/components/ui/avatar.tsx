@@ -1,0 +1,25 @@
+import clsx from 'clsx';
+
+const SIZES = {
+  sm: 'size-9 text-sm',
+  lg: 'size-20 text-3xl shadow-2xl shadow-brand/25',
+};
+
+type AvatarProps = {
+  name: string;
+  size?: keyof typeof SIZES;
+};
+
+export function Avatar({ name, size = 'sm' }: AvatarProps) {
+  return (
+    <span
+      aria-hidden
+      className={clsx(
+        'flex shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand to-accent font-semibold text-brand-foreground uppercase',
+        SIZES[size],
+      )}
+    >
+      {name[0]}
+    </span>
+  );
+}

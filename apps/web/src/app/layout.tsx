@@ -4,9 +4,11 @@ import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { Geist } from 'next/font/google';
 import clsx from 'clsx';
-import { ThemeScript } from '@/components/theme-script';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { Toaster } from '@/components/toaster';
+import { SettingsLink } from '@/components/shell/settings-link';
+import { SiteLogo } from '@/components/shell/site-logo';
+import { ThemeScript } from '@/components/shell/theme-script';
+import { ThemeToggle } from '@/components/shell/theme-toggle';
+import { Toaster } from '@/components/shell/toaster';
 import { AuthProvider } from '@/lib/auth-context';
 
 const geistSans = Geist({
@@ -41,7 +43,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="min-h-full flex flex-col">
         <AuthProvider>
-          <div className="fixed top-4 right-4 z-50">
+          <SiteLogo />
+          <div className="fixed top-4 right-4 z-50 flex items-center gap-2">
+            <SettingsLink />
             <ThemeToggle />
           </div>
           {children}

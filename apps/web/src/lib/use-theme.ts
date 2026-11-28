@@ -8,7 +8,7 @@ import {
   subscribeTheme,
   type Theme,
   watchSystemTheme,
-} from './theme';
+} from '@/lib/theme';
 
 export function useTheme(): Theme {
   const theme = useSyncExternalStore(subscribeTheme, getTheme, getServerTheme);

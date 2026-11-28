@@ -9,10 +9,14 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import DiscordIcon from '@/assets/icons/discord.svg';
-import { Button, buttonClasses } from '@/components/button';
-import { TextField } from '@/components/text-field';
-import { api, ApiError } from '@/lib/api';
+import { Button, buttonClasses } from '@/components/ui/button';
+import { Loader } from '@/components/ui/loader';
+import { TextField } from '@/components/ui/text-field';
+import { api } from '@/lib/api';
 import { type Session, useAuth } from '@/lib/auth-context';
+import { errorMessage } from '@/lib/error-message';
+
+const DISCORD_ERROR_TOAST_ID = 'discord-login-error';
 
 const DISCORD_ERRORS: Record<string, string> = {
   discord_email_taken:
@@ -29,11 +33,20 @@ const loginSchema = z.object({
 
 type LoginValues = z.infer<typeof loginSchema>;
 
-export function LoginForm({ errorCode }: { errorCode: string | null }) {
+type LoginFormProps = { errorCode: string | null };
+
+export function LoginForm({ errorCode }: LoginFormProps) {
   const discordError = errorCode ? DISCORD_ERRORS[errorCode] : undefined;
 
   const router = useRouter();
   const { signIn, status } = useAuth();
+
+  useEffect(() => {
+    if (!discordError) return;
+
+    toast.error(discordError, { id: DISCORD_ERROR_TOAST_ID, duration: 8000 });
+    router.replace('/login');
+  }, [discordError, router]);
 
   const {
     register,
@@ -61,31 +74,24 @@ export function LoginForm({ errorCode }: { errorCode: string | null }) {
       signIn(session);
       router.replace('/');
     } catch (cause) {
-      toast.error(
-        cause instanceof ApiError ? cause.message : 'Could not reach the server. Try again.',
-      );
+      toast.error(errorMessage(cause));
     }
   }
 
   if (status !== 'anonymous') {
-    return <p className="mt-6 text-sm text-muted">Checking your session</p>;
+    return (
+      <div className="flex justify-center py-10">
+        <Loader size={36} label="Checking your session" />
+      </div>
+    );
   }
 
   return (
     <>
-      <h1 className="mt-6 text-2xl font-semibold tracking-tight">Sign in</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
       <p className="mt-2 text-sm text-muted">
         Use your email address, or your nickname together with its tag.
       </p>
-
-      {discordError ? (
-        <p
-          role="alert"
-          className="mt-6 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
-        >
-          {discordError}
-        </p>
-      ) : null}
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-7 flex flex-col gap-4">
         <TextField
@@ -112,8 +118,8 @@ export function LoginForm({ errorCode }: { errorCode: string | null }) {
           Forgot password?
         </Link>
 
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Signing in' : 'Sign in'}
+        <Button type="submit" loading={isSubmitting} loadingLabel="Signing in">
+          Sign in
         </Button>
       </form>
 
