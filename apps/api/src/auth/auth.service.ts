@@ -10,23 +10,24 @@ import { ConfigService } from '@nestjs/config';
 import * as argon2 from 'argon2';
 import { randomInt } from 'crypto';
 import { Profile } from 'passport-discord';
-import { Prisma } from '@matchmaking/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { PUBLIC_USER_INCLUDE, toPublicUser } from '../users/public-user';
+import { DeleteAccountDto } from './dto/delete-account.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { RequestEmailChangeDto } from './dto/request-email-change.dto';
 import { OAuthLinkException } from './exceptions/oauth-link.exception';
 import { OAuthLoginException } from './exceptions/oauth-login.exception';
 import { TokenService } from './token.service';
 import { MailService } from '../mail/mail.service';
-import { resetPasswordTemplate, verifyEmailTemplate } from '../mail/templates';
-
-const ACCOUNT_INCLUDE = {
-  oauthAccounts: { select: { provider: true } },
-} satisfies Prisma.UserInclude;
-
-type UserWithAccounts = Prisma.UserGetPayload<{
-  include: typeof ACCOUNT_INCLUDE;
-}>;
+import {
+  confirmEmailChangeTemplate,
+  emailChangedTemplate,
+  resetPasswordTemplate,
+  verifyEmailTemplate,
+} from '../mail/templates';
+import { isRecordNotFound, isUniqueViolation } from '../prisma/prisma-errors';
+import { UsersService } from '../users/users.service';
 
 @Injectable()
 export class AuthService {
@@ -37,6 +38,7 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly mail: MailService,
     private readonly config: ConfigService,
+    private readonly users: UsersService,
   ) {}
 
   async register({ nickname, tag, password, email }: RegisterDto) {
@@ -51,17 +53,14 @@ export class AuthService {
           email: email?.toLowerCase(),
           passwordHash,
         },
-        include: ACCOUNT_INCLUDE,
+        include: PUBLIC_USER_INCLUDE,
       });
       const accessToken = await this.tokens.issueAccessToken(user.id);
       const refreshToken = await this.tokens.issueRefreshToken(user.id);
 
-      return { user: this.toPublicUser(user), accessToken, refreshToken };
+      return { user: toPublicUser(user), accessToken, refreshToken };
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
+      if (isUniqueViolation(error)) {
         const target = error.meta?.target as string[] | undefined;
 
         if (target?.includes('email')) {
@@ -86,7 +85,7 @@ export class AuthService {
     const accessToken = await this.tokens.issueAccessToken(user.id);
     const refreshToken = await this.tokens.issueRefreshToken(user.id);
 
-    return { user: this.toPublicUser(user), accessToken, refreshToken };
+    return { user: toPublicUser(user), accessToken, refreshToken };
   }
 
   async logout(refreshToken: string | undefined) {
@@ -98,12 +97,12 @@ export class AuthService {
   async me(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      include: ACCOUNT_INCLUDE,
+      include: PUBLIC_USER_INCLUDE,
     });
     if (!user) {
       throw new UnauthorizedException();
     }
-    return this.toPublicUser(user);
+    return toPublicUser(user);
   }
 
   async refresh(refreshToken: string) {
@@ -115,26 +114,14 @@ export class AuthService {
       const [nickname, tag] = identifier.split('#');
       return this.prisma.user.findUnique({
         where: { nickname_tag: { nickname: nickname.toLowerCase(), tag } },
-        include: ACCOUNT_INCLUDE,
+        include: PUBLIC_USER_INCLUDE,
       });
     }
 
     return this.prisma.user.findUnique({
       where: { email: identifier.toLowerCase() },
-      include: ACCOUNT_INCLUDE,
+      include: PUBLIC_USER_INCLUDE,
     });
-  }
-
-  private toPublicUser({
-    passwordHash,
-    oauthAccounts,
-    ...profile
-  }: UserWithAccounts) {
-    return {
-      ...profile,
-      hasPassword: !!passwordHash,
-      providers: oauthAccounts.map((account) => account.provider),
-    };
   }
 
   private dummyHash: string | null = null;
@@ -189,12 +176,11 @@ export class AuthService {
             },
           },
         });
+
+        await this.importDiscordAvatar(user.id, profile);
         return { userId: user.id };
       } catch (error) {
-        if (
-          error instanceof Prisma.PrismaClientKnownRequestError &&
-          error.code === 'P2002'
-        ) {
+        if (isUniqueViolation(error)) {
           const target = error.meta?.target as string[] | undefined;
 
           if (target?.includes('email')) {
@@ -210,6 +196,17 @@ export class AuthService {
     }
     throw new ConflictException(
       'Failed to generate a unique nickname and tag after multiple attempts.',
+    );
+  }
+
+  private async importDiscordAvatar(userId: string, profile: Profile) {
+    if (!profile.avatar) {
+      return;
+    }
+
+    await this.users.importAvatarIfMissing(
+      userId,
+      `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png?size=256`,
     );
   }
 
@@ -243,13 +240,19 @@ export class AuthService {
 
     const passwordHash = await argon2.hash(newPassword);
 
-    const updatedUser = await this.prisma.user.update({
-      where: { id: userId },
-      data: { passwordHash },
-      include: ACCOUNT_INCLUDE,
-    });
+    try {
+      const updatedUser = await this.prisma.user.update({
+        where: { id: userId },
+        data: { passwordHash },
+        include: PUBLIC_USER_INCLUDE,
+      });
 
-    return this.toPublicUser(updatedUser);
+      return toPublicUser(updatedUser);
+    } catch (error) {
+      if (isRecordNotFound(error)) {
+        throw new BadRequestException('User not found.');
+      }
+    }
   }
 
   async linkDiscordAccount(userId: string, profile: Profile) {
@@ -261,11 +264,10 @@ export class AuthService {
           providerAccountId: profile.id,
         },
       });
+
+      await this.importDiscordAvatar(userId, profile);
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
+      if (isUniqueViolation(error)) {
         const existing = await this.prisma.oAuthAccount.findUnique({
           where: { userId_provider: { userId, provider: 'DISCORD' } },
         });
@@ -401,12 +403,95 @@ export class AuthService {
   async verifyEmail(token: string) {
     const userId = await this.tokens.consumeEmailVerificationToken(token);
 
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { emailVerifiedAt: new Date() },
-    });
+    try {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { emailVerifiedAt: new Date() },
+      });
+    } catch (error) {
+      if (isRecordNotFound(error)) {
+        throw new BadRequestException('Invalid or expired verification token.');
+      }
+      throw error;
+    }
 
     return { success: true, message: 'Email verified successfully.' };
+  }
+
+  async requestEmailChange(
+    userId: string,
+    { email, password }: RequestEmailChangeDto,
+  ) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+
+    if (!user) {
+      throw new UnauthorizedException('User not found.');
+    }
+
+    await this.assertPassword(user.passwordHash, password);
+
+    const newEmail = email.toLowerCase();
+
+    if (newEmail === user.email) {
+      throw new BadRequestException('This is already your email address.');
+    }
+
+    const owner = await this.prisma.user.findUnique({
+      where: { email: newEmail },
+      select: { id: true },
+    });
+
+    if (owner) {
+      throw new ConflictException('This email is already in use.');
+    }
+
+    const token = await this.tokens.issueEmailChangeToken(userId, newEmail);
+    const url = `${this.config.getOrThrow<string>('FRONTEND_URL')}/confirm-email?token=${token}`;
+
+    await this.mail.send(newEmail, confirmEmailChangeTemplate(url));
+
+    return { success: true, message: 'Confirmation email sent.' };
+  }
+
+  async confirmEmailChange(token: string) {
+    const { userId, newEmail } =
+      await this.tokens.consumeEmailChangeToken(token);
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true },
+    });
+
+    if (!user) {
+      throw new BadRequestException('Invalid or expired email change token.');
+    }
+
+    try {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { email: newEmail, emailVerifiedAt: new Date() },
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictException('This email is already in use.');
+      }
+      if (isRecordNotFound(error)) {
+        throw new BadRequestException('Invalid or expired email change token.');
+      }
+      throw error;
+    }
+
+    if (user.email && user.email !== newEmail) {
+      await this.mail
+        .send(user.email, emailChangedTemplate(newEmail))
+        .catch((error: unknown) => {
+          this.logger.warn(
+            `Email change notice for user ${userId} was not sent: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        });
+    }
+
+    return { success: true, message: 'Email changed successfully.' };
   }
 
   async forgotPassword(email: string) {
@@ -442,13 +527,65 @@ export class AuthService {
     const userId = await this.tokens.consumePasswordResetToken(token);
     const passwordHash = await argon2.hash(newPassword);
 
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { passwordHash },
-    });
+    try {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { passwordHash },
+      });
+    } catch (error) {
+      if (isRecordNotFound(error)) {
+        throw new BadRequestException(
+          'Invalid or expired password reset token.',
+        );
+      }
+      throw error;
+    }
 
     await this.tokens.revokeAllSessions(userId);
 
     return { success: true, message: 'Password reset successfully.' };
+  }
+
+  async deleteAccount(
+    userId: string,
+    { password, confirmation }: DeleteAccountDto,
+  ) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+
+    if (!user) {
+      throw new UnauthorizedException('User not found.');
+    }
+
+    if (user.passwordHash) {
+      await this.assertPassword(user.passwordHash, password);
+    } else if (
+      confirmation?.trim().toLowerCase() !== `${user.nickname}#${user.tag}`
+    ) {
+      throw new BadRequestException(
+        'Type your nickname#tag exactly to confirm.',
+      );
+    }
+
+    await this.tokens.revokeAllSessions(userId);
+    await this.users.deleteAccount(userId);
+
+    return { success: true, message: 'Account deleted.' };
+  }
+
+  private async assertPassword(
+    passwordHash: string | null,
+    password: string | undefined,
+  ) {
+    if (!passwordHash) {
+      return;
+    }
+
+    const isValid = password
+      ? await argon2.verify(passwordHash, password)
+      : false;
+
+    if (!isValid) {
+      throw new BadRequestException('Password is incorrect.');
+    }
   }
 }

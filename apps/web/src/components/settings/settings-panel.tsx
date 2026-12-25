@@ -1,5 +1,6 @@
 import { AccountSection } from '@/components/settings/account-section';
 import { ConnectionsSection } from '@/components/settings/connections-section';
+import { DeleteAccountSection } from '@/components/settings/delete-account-section';
 import { PasswordSection } from '@/components/settings/password-section';
 import type { SettingsTabId } from '@/components/settings/settings-tabs';
 import type { User } from '@/lib/auth-context';
@@ -12,7 +13,12 @@ type SettingsPanelProps = {
 export function SettingsPanel({ tab, user }: SettingsPanelProps) {
   switch (tab) {
     case 'account':
-      return <AccountSection user={user} />;
+      return (
+        <div className="flex flex-col gap-6">
+          <AccountSection user={user} />
+          <DeleteAccountSection user={user} />
+        </div>
+      );
     case 'security':
       return <PasswordSection user={user} />;
     case 'connections':

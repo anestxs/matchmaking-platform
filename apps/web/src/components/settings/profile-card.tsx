@@ -6,7 +6,7 @@ const JOINED_FORMAT = new Intl.DateTimeFormat('en', { month: 'short', year: 'num
 export function ProfileCard({ user }: { user: User }) {
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-4 shadow-2xl shadow-brand/10">
-      <Avatar name={user.displayName ?? user.nickname} size="md" />
+      <Avatar name={user.displayName ?? user.nickname} src={user.avatarUrl} size="md" />
 
       <div className="min-w-0">
         <p className="truncate font-semibold">

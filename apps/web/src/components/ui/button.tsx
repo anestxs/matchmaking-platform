@@ -2,11 +2,12 @@ import type { ButtonHTMLAttributes } from 'react';
 import clsx from 'clsx';
 import { Loader } from '@/components/ui/loader';
 
-type Variant = 'primary' | 'secondary';
+type Variant = 'primary' | 'secondary' | 'danger';
 
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-brand text-brand-foreground shadow-lg shadow-brand/25 hover:bg-brand-hover',
   secondary: 'border border-border bg-surface hover:border-brand hover:bg-surface-hover',
+  danger: 'bg-danger text-danger-foreground shadow-lg shadow-danger/25 hover:bg-danger/90',
 };
 
 export function buttonClasses(variant: Variant = 'primary') {

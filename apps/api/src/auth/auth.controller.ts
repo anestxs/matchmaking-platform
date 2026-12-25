@@ -19,9 +19,12 @@ import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { ConfirmEmailChangeDto } from './dto/confirm-email-change.dto';
+import { DeleteAccountDto } from './dto/delete-account.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { RequestEmailChangeDto } from './dto/request-email-change.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { SetPasswordDto } from './dto/set-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
@@ -203,6 +206,23 @@ export class AuthController {
     return this.authService.requestEmailVerification(user.userId);
   }
 
+  @Post('email/change')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 3, ttl: seconds(60) } })
+  requestEmailChange(
+    @CurrentUser() user: { userId: string },
+    @Body() dto: RequestEmailChangeDto,
+  ) {
+    return this.authService.requestEmailChange(user.userId, dto);
+  }
+
+  @Public()
+  @Post('email/change/confirm')
+  @HttpCode(HttpStatus.OK)
+  confirmEmailChange(@Body() dto: ConfirmEmailChangeDto) {
+    return this.authService.confirmEmailChange(dto.token);
+  }
+
   @Public()
   @Post('password/forgot')
   @HttpCode(HttpStatus.OK)
@@ -217,5 +237,19 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: seconds(60) } })
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto.token, dto.password);
+  }
+
+  @Delete('account')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 3, ttl: seconds(60) } })
+  async deleteAccount(
+    @CurrentUser() user: { userId: string },
+    @Body() dto: DeleteAccountDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.deleteAccount(user.userId, dto);
+    res.clearCookie('refresh_token', { path: '/auth' });
+
+    return result;
   }
 }
