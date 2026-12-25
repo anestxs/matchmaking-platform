@@ -6,19 +6,41 @@ import { errorMessage } from '@/lib/error-message';
 import {
   acceptFriendRequest,
   fetchFriends,
+  type FriendsList,
   friendsQueryKey,
   removeFriendship,
   sendFriendRequest,
 } from '@/lib/friends';
-
-const REFRESH_INTERVAL_MS = 30_000;
+import { type PresenceChange, RealtimeEvent } from '@/lib/realtime';
+import { useRealtimeEvent } from '@/lib/realtime-provider';
 
 export function useFriends(userId: string) {
-  return useQuery({
-    queryKey: friendsQueryKey(userId),
-    queryFn: fetchFriends,
-    refetchInterval: REFRESH_INTERVAL_MS,
-  });
+  return useQuery({ queryKey: friendsQueryKey(userId), queryFn: fetchFriends });
+}
+
+export function useFriendsRealtime(userId: string) {
+  const queryClient = useQueryClient();
+  const queryKey = friendsQueryKey(userId);
+  const refetch = () => queryClient.invalidateQueries({ queryKey });
+
+  useRealtimeEvent('connect', refetch);
+  useRealtimeEvent(RealtimeEvent.FriendsChanged, refetch);
+  useRealtimeEvent<PresenceChange>(RealtimeEvent.PresenceChanged, ({ userId: friendId, online }) =>
+    queryClient.setQueryData<FriendsList>(queryKey, (list) =>
+      list
+        ? {
+            ...list,
+            friends: list.friends
+              .map((entry) => (entry.user.id === friendId ? { ...entry, online } : entry))
+              .sort(
+                (a, b) =>
+                  Number(b.online) - Number(a.online) ||
+                  a.user.nickname.localeCompare(b.user.nickname),
+              ),
+          }
+        : list,
+    ),
+  );
 }
 
 export function useFriendMutations(userId: string) {

@@ -7,6 +7,7 @@ import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { FriendsModule } from './friends/friends.module';
 import { PrismaModule } from './prisma.module';
+import { RealtimeModule } from './realtime/realtime.module';
 import { RedisModule } from './redis/redis.module';
 import { UsersModule } from './users/users.module';
 @Module({
@@ -17,6 +18,7 @@ import { UsersModule } from './users/users.module';
     ThrottlerModule.forRoot([{ ttl: seconds(60), limit: 100 }]),
     PrismaModule,
     RedisModule,
+    RealtimeModule,
     AuthModule,
     UsersModule,
     FriendsModule,

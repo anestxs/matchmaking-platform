@@ -11,6 +11,7 @@ import { ThemeToggle } from '@/components/shell/theme-toggle';
 import { Toaster } from '@/components/shell/toaster';
 import { AuthProvider } from '@/lib/auth-context';
 import { QueryProvider } from '@/lib/query-provider';
+import { RealtimeProvider } from '@/lib/realtime-provider';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -45,13 +46,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-full flex flex-col">
         <QueryProvider>
           <AuthProvider>
-            <SiteLogo />
-            <div className="fixed top-4 right-4 z-50 flex items-center gap-2">
-              <SettingsLink />
-              <ThemeToggle />
-            </div>
-            {children}
-            <Toaster />
+            <RealtimeProvider>
+              <SiteLogo />
+              <div className="fixed top-4 right-4 z-50 flex items-center gap-2">
+                <SettingsLink />
+                <ThemeToggle />
+              </div>
+              {children}
+              <Toaster />
+            </RealtimeProvider>
           </AuthProvider>
         </QueryProvider>
       </body>

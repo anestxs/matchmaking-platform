@@ -13,12 +13,17 @@ import {
 } from './friend-view';
 import { isUniqueViolation } from '../prisma/prisma-errors';
 import { PrismaService } from '../prisma/prisma.service';
+import { RealtimeEvent } from '../realtime/realtime-events';
+import { RealtimeService } from '../realtime/realtime.service';
 
 export type FriendRequestResult = { status: 'pending' | 'accepted' };
 
 @Injectable()
 export class FriendsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly realtime: RealtimeService,
+  ) {}
 
   async list(userId: string) {
     const rows = await this.prisma.friendship.findMany({
@@ -27,10 +32,21 @@ export class FriendsService {
       orderBy: { updatedAt: 'desc' },
     });
 
-    const friends = rows
+    const accepted = rows
       .filter((row) => row.status === 'ACCEPTED')
-      .map((row) => toFriendView(row, userId))
-      .sort((a, b) => a.user.nickname.localeCompare(b.user.nickname));
+      .map((row) => toFriendView(row, userId));
+
+    const online = await this.realtime.onlineUserIds(
+      accepted.map((entry) => entry.user.id),
+    );
+
+    const friends = accepted
+      .map((entry) => ({ ...entry, online: online.has(entry.user.id) }))
+      .sort(
+        (a, b) =>
+          Number(b.online) - Number(a.online) ||
+          a.user.nickname.localeCompare(b.user.nickname),
+      );
 
     const incoming = rows
       .filter((row) => row.status === 'PENDING' && row.addresseeId === userId)
@@ -73,6 +89,7 @@ export class FriendsService {
       await this.prisma.friendship.create({
         data: { requesterId: userId, addresseeId: target.id, pairKey },
       });
+      this.notifyChanged(userId, target.id);
       return { status: 'pending' };
     } catch (error) {
       if (!isUniqueViolation(error)) {
@@ -91,31 +108,57 @@ export class FriendsService {
   }
 
   async accept(userId: string, friendshipId: string) {
-    const { count } = await this.prisma.friendship.updateMany({
+    const request = await this.prisma.friendship.findFirst({
       where: { id: friendshipId, addresseeId: userId, status: 'PENDING' },
-      data: { status: 'ACCEPTED' },
+      select: { requesterId: true },
     });
+    const { count } = request
+      ? await this.prisma.friendship.updateMany({
+          where: { id: friendshipId, status: 'PENDING' },
+          data: { status: 'ACCEPTED' },
+        })
+      : { count: 0 };
 
-    if (count === 0) {
+    if (!request || count === 0) {
       throw new NotFoundException('This friend request no longer exists.');
     }
 
+    this.notifyChanged(request.requesterId, userId);
     return { success: true };
   }
 
   async remove(userId: string, friendshipId: string) {
-    const { count } = await this.prisma.friendship.deleteMany({
+    const friendship = await this.prisma.friendship.findFirst({
       where: {
         id: friendshipId,
         OR: [{ requesterId: userId }, { addresseeId: userId }],
       },
+      select: { requesterId: true, addresseeId: true },
     });
+    const { count } = friendship
+      ? await this.prisma.friendship.deleteMany({ where: { id: friendshipId } })
+      : { count: 0 };
 
-    if (count === 0) {
+    if (!friendship || count === 0) {
       throw new NotFoundException('This friend or request no longer exists.');
     }
 
+    this.notifyChanged(friendship.requesterId, friendship.addresseeId);
     return { success: true };
+  }
+
+  async friendIds(userId: string): Promise<string[]> {
+    const rows = await this.prisma.friendship.findMany({
+      where: {
+        status: 'ACCEPTED',
+        OR: [{ requesterId: userId }, { addresseeId: userId }],
+      },
+      select: { requesterId: true, addresseeId: true },
+    });
+
+    return rows.map((row) =>
+      row.requesterId === userId ? row.addresseeId : row.requesterId,
+    );
   }
 
   private async resolveExisting(
@@ -134,6 +177,11 @@ export class FriendsService {
       where: { id: friendship.id, status: 'PENDING' },
       data: { status: 'ACCEPTED' },
     });
+    this.notifyChanged(friendship.requesterId, friendship.addresseeId);
     return { status: 'accepted' };
+  }
+
+  private notifyChanged(...userIds: string[]) {
+    this.realtime.emitToUsers(userIds, RealtimeEvent.FriendsChanged);
   }
 }

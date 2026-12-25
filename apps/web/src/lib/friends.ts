@@ -14,8 +14,10 @@ export type FriendEntry = {
   updatedAt: string;
 };
 
+export type Friend = FriendEntry & { online: boolean };
+
 export type FriendsList = {
-  friends: FriendEntry[];
+  friends: Friend[];
   incoming: FriendEntry[];
   outgoing: FriendEntry[];
 };

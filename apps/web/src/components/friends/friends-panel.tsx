@@ -78,7 +78,7 @@ export function FriendsPanel({ user, focusAddFriend = false }: FriendsPanelProps
           <FriendsGroup title="Friends" count={data.friends.length}>
             {data.friends.length > 0 ? (
               data.friends.map((entry) => (
-                <FriendRow key={entry.id} user={entry.user}>
+                <FriendRow key={entry.id} user={entry.user} online={entry.online}>
                   <IconButton
                     label={`Remove ${playerId(entry.user)} from friends`}
                     tone="danger"

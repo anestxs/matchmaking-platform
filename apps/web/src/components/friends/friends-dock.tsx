@@ -4,7 +4,7 @@ import { useState } from 'react';
 import PlusIcon from '@/assets/icons/plus.svg';
 import UsersIcon from '@/assets/icons/users.svg';
 import { FriendsPanel } from '@/components/friends/friends-panel';
-import { useFriends } from '@/components/friends/use-friends';
+import { useFriends, useFriendsRealtime } from '@/components/friends/use-friends';
 import { Avatar } from '@/components/ui/avatar';
 import { Drawer } from '@/components/ui/drawer';
 import { IconButton } from '@/components/ui/icon-button';
@@ -18,6 +18,7 @@ type DrawerIntent = 'browse' | 'add' | null;
 export function FriendsDock({ user }: { user: User }) {
   const [intent, setIntent] = useState<DrawerIntent>(null);
   const { data } = useFriends(user.id);
+  useFriendsRealtime(user.id);
 
   const requests = data?.incoming.length ?? 0;
   const friends = data?.friends ?? [];
@@ -32,7 +33,11 @@ export function FriendsDock({ user }: { user: User }) {
         <IconButton
           size="md"
           tone="brand"
-          label={requests > 0 ? `Friends, ${requests} new requests` : 'Friends'}
+          label={
+            requests > 0
+              ? `Friends, ${requests} new ${requests === 1 ? 'request' : 'requests'}`
+              : 'Friends'
+          }
           onClick={() => setIntent('browse')}
         >
           <UsersIcon aria-hidden className="size-5" />
@@ -59,13 +64,14 @@ export function FriendsDock({ user }: { user: User }) {
                   key={entry.id}
                   type="button"
                   title={playerId(entry.user)}
-                  aria-label={`${playerId(entry.user)}, open friends`}
+                  aria-label={`${playerId(entry.user)}${entry.online ? ', online' : ''}, open friends`}
                   onClick={() => setIntent('browse')}
                   className="cursor-pointer rounded-full transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   <Avatar
                     name={entry.user.displayName ?? entry.user.nickname}
                     src={entry.user.avatarUrl}
+                    online={entry.online}
                   />
                 </button>
               ))}
