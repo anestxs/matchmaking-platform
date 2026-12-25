@@ -1,13 +1,14 @@
 enum FriendshipStatus {
   PENDING
   ACCEPTED
-  REJECTED
 }
 
 model Friendship {
   id          String           @id @default(uuid(7))
   requesterId String
   addresseeId String
+  /// Both user ids sorted and joined with ":", so a pair has one row whichever side sent the request.
+  pairKey     String           @unique
   requester   User             @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
   addressee   User             @relation("FriendshipAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
   status      FriendshipStatus @default(PENDING)

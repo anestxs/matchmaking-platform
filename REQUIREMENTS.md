@@ -204,6 +204,11 @@ two ways:
 - Friendship is **mutual**. Friends can be invited to parties and tournaments,
   and can message each other directly (see §9).
 - Removing a friend ends the friendship for both sides.
+- A pair of users has at most **one** friendship row, whichever side sent the
+  request. If B sends a request to A while A's request to B is pending, the two
+  become friends at once instead of creating a second request.
+- Declining or canceling a request **deletes** it, so either side can send a new
+  request later.
 
 ---
 
@@ -234,6 +239,8 @@ two ways:
   **Accepting** performs the join (adds them to the party, the tournament entry,
   or the friend list); **declining** dismisses it.
 - Every invitation carries a **status**: pending, accepted, or declined.
+  Friend requests are the exception: a declined request is deleted rather than
+  kept, so it never blocks a later request (see §8).
 
 ---
 
