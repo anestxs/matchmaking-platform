@@ -6,6 +6,7 @@ import { errorMessage } from '@/lib/error-message';
 import {
   acceptJoinRequest,
   acceptPartyInvitation,
+  cancelJoinRequest,
   createParty,
   cancelPartyInvitation,
   declineJoinRequest,
@@ -37,6 +38,7 @@ export function usePartyMutations(userId: string) {
     decline: useMutation({ mutationFn: declinePartyInvitation, ...options }),
     cancel: useMutation({ mutationFn: cancelPartyInvitation, ...options }),
     requestToJoin: useMutation({ mutationFn: requestToJoinParty, ...options }),
+    cancelJoinRequest: useMutation({ mutationFn: cancelJoinRequest, ...options }),
     acceptJoinRequest: useMutation({ mutationFn: acceptJoinRequest, ...options }),
     declineJoinRequest: useMutation({ mutationFn: declineJoinRequest, ...options }),
     setMode: useMutation({ mutationFn: setPartyMode, ...options }),

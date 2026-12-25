@@ -49,7 +49,7 @@ export type FriendParty = {
   mode: Mode;
   size: number;
   memberCount: number;
-  requested: boolean;
+  requestId: string | null;
 };
 
 export type PartyState = {
@@ -78,7 +78,7 @@ export function friendPartyDetail(state: PartyState | undefined, friendId: strin
   if (friendParty.partyId === state?.party?.id) return 'In your party';
 
   const status = `In a ${modeLabel(friendParty.mode)} party (${friendParty.memberCount}/${friendParty.size})`;
-  return friendParty.requested ? `${status}, request sent` : status;
+  return friendParty.requestId ? `${status}, request sent` : status;
 }
 
 export function fetchParty() {
@@ -107,6 +107,10 @@ export function cancelPartyInvitation(id: string) {
 
 export function requestToJoinParty(partyId: string) {
   return api('/party/join-requests', { method: 'POST', body: JSON.stringify({ partyId }) });
+}
+
+export function cancelJoinRequest(id: string) {
+  return api(`/party/join-requests/${id}`, { method: 'DELETE' });
 }
 
 export function acceptJoinRequest(id: string) {

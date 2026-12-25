@@ -64,7 +64,7 @@ export class PartiesService {
   }
 
   async create(userId: string) {
-    await this.transaction(async (tx) => {
+    const dropped = await this.transaction(async (tx) => {
       if (await this.partyOf(tx, userId)) {
         throw new ConflictException('You are already in a party.');
       }
@@ -76,9 +76,10 @@ export class PartiesService {
           members: { create: { userId } },
         },
       });
+      return this.dropJoinRequests(tx, userId);
     });
 
-    await this.notifyChanged([userId]);
+    await this.notifyChanged([userId, ...dropped]);
     this.rosterChanged$.next({ partyIds: [], userIds: [userId] });
     return { success: true };
   }
@@ -138,6 +139,7 @@ export class PartiesService {
           audience: [
             ...party.members.map((member) => member.userId),
             inviteeId,
+            ...(currentParty ? [] : await this.dropJoinRequests(tx, userId)),
           ],
           invitation: created,
           createdParty: !currentParty,
@@ -178,16 +180,15 @@ export class PartiesService {
 
       const previous = await this.leaveParty(tx, userId);
 
+      const dropped = await this.dropJoinRequests(tx, userId);
       await tx.partyMember.create({ data: { partyId: party.id, userId } });
-      await tx.partyJoinRequest.deleteMany({
-        where: { partyId: party.id, requesterId: userId },
-      });
       await tx.partyInvitation.update({
         where: { id: invitation.id },
         data: { status: 'ACCEPTED' },
       });
 
-      return this.joinedParty(tx, party.id, previous);
+      const joined = await this.joinedParty(tx, party.id, previous);
+      return { ...joined, audience: [...joined.audience, ...dropped] };
     });
 
     await this.notifyChanged([...audience, userId]);
@@ -334,7 +335,7 @@ export class PartiesService {
 
         const previous = await this.leaveParty(tx, requesterId);
 
-        await tx.partyJoinRequest.delete({ where: { id: request.id } });
+        const dropped = await this.dropJoinRequests(tx, requesterId);
         await tx.partyInvitation.updateMany({
           where: {
             partyId: party.id,
@@ -347,8 +348,10 @@ export class PartiesService {
           data: { partyId: party.id, userId: requesterId },
         });
 
+        const joined = await this.joinedParty(tx, party.id, previous);
         return {
-          ...(await this.joinedParty(tx, party.id, previous)),
+          ...joined,
+          audience: [...joined.audience, ...dropped],
           requesterId,
         };
       },
@@ -356,6 +359,28 @@ export class PartiesService {
 
     await this.notifyChanged(audience);
     this.rosterChanged$.next({ partyIds, userIds: [requesterId] });
+    return { success: true };
+  }
+
+  async cancelJoinRequest(userId: string, requestId: string) {
+    const request = await this.prisma.partyJoinRequest.findFirst({
+      where: { id: requestId, requesterId: userId },
+      select: { partyId: true },
+    });
+    const audience = request
+      ? await this.audienceOf(this.prisma, request.partyId)
+      : [];
+    const { count } = request
+      ? await this.prisma.partyJoinRequest.deleteMany({
+          where: { id: requestId, requesterId: userId },
+        })
+      : { count: 0 };
+
+    if (count === 0) {
+      throw new NotFoundException('This join request is no longer available.');
+    }
+
+    await this.notifyChanged([...audience, userId]);
     return { success: true };
   }
 
@@ -514,6 +539,21 @@ export class PartiesService {
     return { partyId: party.id, audience };
   }
 
+  private async dropJoinRequests(tx: Tx, userId: string): Promise<string[]> {
+    const requests = await tx.partyJoinRequest.findMany({
+      where: { requesterId: userId },
+      select: { partyId: true },
+    });
+
+    if (requests.length === 0) return [];
+
+    const audiences = await Promise.all(
+      requests.map((request) => this.audienceOf(tx, request.partyId)),
+    );
+    await tx.partyJoinRequest.deleteMany({ where: { requesterId: userId } });
+    return audiences.flat();
+  }
+
   private async partyOf(tx: Tx, userId: string) {
     const membership = await tx.partyMember.findUnique({
       where: { userId },
@@ -590,7 +630,7 @@ export class PartiesService {
       mode: party.mode,
       size: MODE_TEAM_SIZE[party.mode],
       memberCount: party._count.members,
-      requested: party.joinRequests.length > 0,
+      requestId: party.joinRequests[0]?.id ?? null,
     }));
   }
 

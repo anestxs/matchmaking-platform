@@ -84,18 +84,23 @@ local raw = redis.call('GET', 'mm:ready:' .. ARGV[1])
 if not raw then return false end
 local check = cjson.decode(raw)
 local accepted = 'mm:ready:' .. ARGV[1] .. ':accepted'
+local culprit = ARGV[2]
 local requeued, removed = {}, {}
 for _, id in ipairs(check.ticketIds) do
   local ticketRaw = redis.call('GET', 'mm:ticket:' .. id)
   if ticketRaw then
     local ticket = cjson.decode(ticketRaw)
-    local everyoneAccepted = true
-    for _, userId in ipairs(ticket.userIds) do
-      if redis.call('SISMEMBER', accepted, userId) == 0 then
-        everyoneAccepted = false
+    local keep = true
+    if culprit ~= '' then
+      keep = id ~= culprit
+    else
+      for _, userId in ipairs(ticket.userIds) do
+        if redis.call('SISMEMBER', accepted, userId) == 0 then
+          keep = false
+        end
       end
     end
-    if everyoneAccepted then
+    if keep then
       redis.call('DEL', 'mm:ticket-ready:' .. id)
       redis.call('ZADD', 'mm:queue:' .. ticket.mode, ticket.enqueuedAt, id)
       table.insert(requeued, ticketRaw)

@@ -108,6 +108,14 @@ export class PartiesController {
     return this.parties.requestToJoin(user.userId, dto);
   }
 
+  @Delete('join-requests/:id')
+  cancelJoinRequest(
+    @CurrentUser() user: { userId: string },
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.parties.cancelJoinRequest(user.userId, id);
+  }
+
   @Post('join-requests/:id/accept')
   @HttpCode(HttpStatus.OK)
   acceptJoinRequest(

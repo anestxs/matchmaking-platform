@@ -8,6 +8,7 @@ import { FriendRow } from '@/components/friends/friend-row';
 import { FriendsGroup } from '@/components/friends/friends-group';
 import { useFriendMutations, useFriends } from '@/components/friends/use-friends';
 import { AskToJoinButton } from '@/components/party/ask-to-join-button';
+import { CancelJoinRequestButton } from '@/components/party/cancel-join-request-button';
 import { InviteToPartyButton } from '@/components/party/invite-to-party-button';
 import { PartyInvitesGroup } from '@/components/party/party-invites-group';
 import { useParty } from '@/components/party/use-party';
@@ -93,6 +94,7 @@ export function FriendsPanel({ user, focusAddFriend = false }: FriendsPanelProps
                   detail={friendPartyDetail(partyState, entry.user.id)}
                 >
                   <AskToJoinButton userId={user.id} friend={entry.user} />
+                  <CancelJoinRequestButton userId={user.id} friend={entry.user} />
                   <InviteToPartyButton userId={user.id} friend={entry.user} />
                   <IconButton
                     label={`Remove ${playerId(entry.user)} from friends`}
