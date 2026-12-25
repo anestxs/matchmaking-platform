@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
 import PlusIcon from '@/assets/icons/plus.svg';
 import UsersIcon from '@/assets/icons/users.svg';
+import { useFriendsDrawer } from '@/components/friends/friends-drawer-context';
 import { FriendsPanel } from '@/components/friends/friends-panel';
 import { useFriends, useFriendsRealtime } from '@/components/friends/use-friends';
+import { useParty } from '@/components/party/use-party';
 import { Avatar } from '@/components/ui/avatar';
 import { Drawer } from '@/components/ui/drawer';
 import { IconButton } from '@/components/ui/icon-button';
@@ -13,14 +14,13 @@ import { playerId } from '@/lib/friends';
 
 const RAIL_AVATAR_LIMIT = 6;
 
-type DrawerIntent = 'browse' | 'add' | null;
-
 export function FriendsDock({ user }: { user: User }) {
-  const [intent, setIntent] = useState<DrawerIntent>(null);
+  const { intent, openDrawer, closeDrawer } = useFriendsDrawer();
   const { data } = useFriends(user.id);
+  const { data: partyState } = useParty(user.id);
   useFriendsRealtime(user.id);
 
-  const requests = data?.incoming.length ?? 0;
+  const requests = (data?.incoming.length ?? 0) + (partyState?.invitations.length ?? 0);
   const friends = data?.friends ?? [];
   const hiddenCount = friends.length - RAIL_AVATAR_LIMIT;
 
@@ -38,7 +38,7 @@ export function FriendsDock({ user }: { user: User }) {
               ? `Friends, ${requests} new ${requests === 1 ? 'request' : 'requests'}`
               : 'Friends'
           }
-          onClick={() => setIntent('browse')}
+          onClick={() => openDrawer('browse')}
         >
           <UsersIcon aria-hidden className="size-5" />
           {requests > 0 ? (
@@ -52,7 +52,7 @@ export function FriendsDock({ user }: { user: User }) {
         </IconButton>
 
         <div className="hidden flex-col items-center gap-2 lg:flex">
-          <IconButton size="md" tone="brand" label="Add a friend" onClick={() => setIntent('add')}>
+          <IconButton size="md" tone="brand" label="Add a friend" onClick={() => openDrawer('add')}>
             <PlusIcon aria-hidden className="size-5" />
           </IconButton>
 
@@ -65,7 +65,7 @@ export function FriendsDock({ user }: { user: User }) {
                   type="button"
                   title={playerId(entry.user)}
                   aria-label={`${playerId(entry.user)}${entry.online ? ', online' : ''}, open friends`}
-                  onClick={() => setIntent('browse')}
+                  onClick={() => openDrawer('browse')}
                   className="cursor-pointer rounded-full transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   <Avatar
@@ -79,7 +79,7 @@ export function FriendsDock({ user }: { user: User }) {
                 <IconButton
                   size="md"
                   label={`${hiddenCount} more friends`}
-                  onClick={() => setIntent('browse')}
+                  onClick={() => openDrawer('browse')}
                 >
                   <span className="text-xs font-semibold">+{hiddenCount}</span>
                 </IconButton>
@@ -89,7 +89,7 @@ export function FriendsDock({ user }: { user: User }) {
         </div>
       </nav>
 
-      <Drawer open={intent !== null} title="Friends" onClose={() => setIntent(null)}>
+      <Drawer open={intent !== null} title="Friends" onClose={closeDrawer}>
         <FriendsPanel user={user} focusAddFriend={intent === 'add'} />
       </Drawer>
     </>

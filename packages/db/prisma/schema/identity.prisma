@@ -26,9 +26,10 @@ model User {
   sentRequests                  Friendship[]            @relation("FriendshipRequester")
   receivedRequests              Friendship[]            @relation("FriendshipAddressee")
   partiesLeader                 Party[]
-  partyMembers                  PartyMember[]
+  partyMember                   PartyMember?
   sentPartyInvitations          PartyInvitation[]       @relation("PartyInvitationInviter")
   receivedPartyInvitations      PartyInvitation[]       @relation("PartyInvitationInvitee")
+  partyJoinRequests             PartyJoinRequest[]
   captainOf                     MatchTeam[]
   matchMemberships              MatchTeamMember[]
   conversationOwner             Conversation[]

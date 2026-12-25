@@ -81,7 +81,9 @@ or per-tournament.
   each of 1v1…5v5.
 - Rating uses the **OpenSkill** model (Weng-Lin Bayesian, team-aware). Each
   rating is **two values** — `mu` (estimated skill) and `sigma` (uncertainty).
-  The **displayed MMR** is the conservative estimate `mu − 3·sigma`.
+  The **displayed MMR** is the conservative estimate `mu − 3·sigma`, scaled
+  for display as `1000 + 40·(mu − 3·sigma)`, so a new player starts at 1000.
+  The scale is linear, so it changes no ordering or balance decision.
 - Each rating record also tracks games played and wins/losses.
 - A participant's rating is **snapshotted** before/after each match
   (`muBefore`/`sigmaBefore`, `muAfter`/`sigmaAfter`) for rating-change display
@@ -99,6 +101,28 @@ or per-tournament.
 - A Match has two **MatchTeams**, each with a captain and an average MMR.
 - Each MatchTeam contains **MatchTeamMembers** linking users to the side,
   optionally recording the **party they came from** and their MMR snapshot.
+
+### 5.1 Match result
+
+- The platform covers **matchmaking only**; the game itself is played
+  elsewhere.
+- **Ready check:** when a match is found, every player has **30 seconds** to
+  accept it. If everyone accepts, the match starts. If anyone declines or does
+  not answer, the match is cancelled. Players who accepted return to the queue
+  and keep their original queue time. A solo player or party that did not
+  accept stops searching: its queue entry is removed, and a party stays intact.
+  A party queues as one unit, so if any of its members did not accept, the
+  whole party stops searching.
+- Either team's **captain** ends the match with "Finish game". One click from
+  one captain is enough.
+- The winner comes from a **result provider** behind an interface. With no real
+  game integration, the provider picks the winning team at random. A real
+  integration would replace it and take the result from the game.
+- There is no automatic finish: a match stays ongoing until a captain ends it.
+- Finishing is idempotent: only an ongoing match can be finished, so two
+  captains clicking at once produce one result and one rating update.
+- Ratings update only from a completed match. Tournament brackets advance from
+  the same completion.
 
 ---
 
@@ -209,6 +233,26 @@ two ways:
   become friends at once instead of creating a second request.
 - Declining or canceling a request **deletes** it, so either side can send a new
   request later.
+
+---
+
+### 8.1 Parties
+
+- A user is in **at most one party** at a time.
+- A party is created explicitly or by sending the first invitation. Party modes
+  are **2v2 through 5v5**; 1v1 is solo only. The member count can never exceed
+  the mode's team size.
+- The **leader** invites players, changes the mode, removes members, passes
+  leadership to another member, and accepts or declines join requests.
+  Members can only leave.
+- If the leader leaves, leadership passes to the **longest-standing member**.
+  The party is deleted when its last member leaves.
+- Friends can see which party a friend is in (mode and player count) and can
+  **ask to join** it. A join request, like an invitation, waits for the
+  leader's answer.
+- Joining a party, through an invitation or an accepted request, **leaves the
+  current party** first.
+- Declining an invitation or a join request notifies the other side.
 
 ---
 

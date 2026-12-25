@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 
 type FriendsGroupProps = {
   title: string;
@@ -7,7 +7,7 @@ type FriendsGroupProps = {
 };
 
 export function FriendsGroup({ title, count, children }: FriendsGroupProps) {
-  const headingId = `friends-${title.toLowerCase()}`;
+  const headingId = useId();
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-1">

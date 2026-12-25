@@ -6,7 +6,11 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { FriendsModule } from './friends/friends.module';
+import { MatchesModule } from './matches/matches.module';
+import { PartiesModule } from './parties/parties.module';
 import { PrismaModule } from './prisma.module';
+import { QueueModule } from './queue/queue.module';
+import { RatingsModule } from './ratings/ratings.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { RedisModule } from './redis/redis.module';
 import { UsersModule } from './users/users.module';
@@ -22,6 +26,10 @@ import { UsersModule } from './users/users.module';
     AuthModule,
     UsersModule,
     FriendsModule,
+    PartiesModule,
+    RatingsModule,
+    MatchesModule,
+    QueueModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

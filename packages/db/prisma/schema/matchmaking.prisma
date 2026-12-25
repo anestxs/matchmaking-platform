@@ -5,33 +5,33 @@ enum InvitationStatus {
 }
 
 enum MatchStatus {
-  PENDING
   ONGOING
   COMPLETED
   CANCELLED
 }
 
 model Party {
-  id               String            @id @default(uuid(7))
+  id               String             @id @default(uuid(7))
   mode             Mode
   leaderId         String
-  leader           User              @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  leader           User               @relation(fields: [leaderId], references: [id], onDelete: Cascade)
   members          PartyMember[]
   invitations      PartyInvitation[]
+  joinRequests     PartyJoinRequest[]
   matchTeamMembers MatchTeamMember[]
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
 }
 
 model PartyMember {
   id       String   @id @default(uuid(7))
   partyId  String
   party    Party    @relation(fields: [partyId], references: [id], onDelete: Cascade)
-  userId   String
+  userId   String   @unique
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   joinedAt DateTime @default(now())
 
-  @@unique([partyId, userId])
+  @@index([partyId])
 }
 
 model PartyInvitation {
@@ -47,17 +47,30 @@ model PartyInvitation {
   updatedAt DateTime         @updatedAt
 
   @@unique([partyId, inviteeId])
+  @@index([inviteeId, status])
+}
+
+model PartyJoinRequest {
+  id          String   @id @default(uuid(7))
+  partyId     String
+  party       Party    @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  requesterId String
+  requester   User     @relation(fields: [requesterId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@unique([partyId, requesterId])
+  @@index([requesterId])
 }
 
 model Match {
-  id           String      @id @default(uuid(7))
-  mode         Mode
-  status       MatchStatus
-  teams        MatchTeam[] @relation("MatchTeams")
-  winnerTeamId String?     @unique
-  winnerTeam   MatchTeam?  @relation("MatchWinnerTeam", fields: [winnerTeamId], references: [id], onDelete: SetNull)
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  id              String           @id @default(uuid(7))
+  mode            Mode
+  status          MatchStatus
+  teams           MatchTeam[]      @relation("MatchTeams")
+  winnerTeamId    String?          @unique
+  winnerTeam      MatchTeam?       @relation("MatchWinnerTeam", fields: [winnerTeamId], references: [id], onDelete: SetNull)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
   tournamentMatch TournamentMatch?
 }
 
