@@ -1,13 +1,7 @@
 'use client';
 
-import {
-  type MouseEvent,
-  type ReactNode,
-  type SyntheticEvent,
-  useEffect,
-  useId,
-  useRef,
-} from 'react';
+import { type ReactNode, useId } from 'react';
+import { useModalDialog } from '@/components/ui/use-modal-dialog';
 
 type ModalProps = {
   open: boolean;
@@ -18,32 +12,9 @@ type ModalProps = {
 };
 
 export function Modal({ open, title, description, onClose, children }: ModalProps) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const { ref, onCancel, onClick } = useModalDialog(open, onClose);
   const titleId = useId();
   const descriptionId = useId();
-
-  useEffect(() => {
-    const dialog = ref.current;
-
-    if (!dialog) return;
-
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
-
-  function onCancel(event: SyntheticEvent<HTMLDialogElement>) {
-    event.preventDefault();
-    onClose();
-  }
-
-  function onBackdropClick(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === event.currentTarget) {
-      onClose();
-    }
-  }
 
   return (
     <dialog
@@ -51,7 +22,7 @@ export function Modal({ open, title, description, onClose, children }: ModalProp
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onCancel={onCancel}
-      onClick={onBackdropClick}
+      onClick={onClick}
       className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-2xl border border-border bg-surface p-6 text-foreground shadow-2xl shadow-brand/10 backdrop:bg-background/70 backdrop:backdrop-blur-sm open:animate-rise-in motion-reduce:open:animate-none"
     >
       <h2 id={titleId} className="text-xl font-semibold tracking-tight">

@@ -10,6 +10,7 @@ import { ThemeScript } from '@/components/shell/theme-script';
 import { ThemeToggle } from '@/components/shell/theme-toggle';
 import { Toaster } from '@/components/shell/toaster';
 import { AuthProvider } from '@/lib/auth-context';
+import { QueryProvider } from '@/lib/query-provider';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -42,15 +43,17 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ThemeScript />
       </head>
       <body className="min-h-full flex flex-col">
-        <AuthProvider>
-          <SiteLogo />
-          <div className="fixed top-4 right-4 z-50 flex items-center gap-2">
-            <SettingsLink />
-            <ThemeToggle />
-          </div>
-          {children}
-          <Toaster />
-        </AuthProvider>
+        <QueryProvider>
+          <AuthProvider>
+            <SiteLogo />
+            <div className="fixed top-4 right-4 z-50 flex items-center gap-2">
+              <SettingsLink />
+              <ThemeToggle />
+            </div>
+            {children}
+            <Toaster />
+          </AuthProvider>
+        </QueryProvider>
       </body>
     </html>
   );
