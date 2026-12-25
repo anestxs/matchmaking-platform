@@ -28,7 +28,7 @@ export function FriendsDock({ user }: { user: User }) {
     <>
       <nav
         aria-label="Friends"
-        className="fixed top-20 right-4 z-40 flex flex-col items-center gap-2 rounded-2xl border border-border bg-surface/90 p-2 shadow-2xl shadow-brand/10 backdrop-blur"
+        className="fixed top-20 right-4 z-40 hidden flex-col items-center gap-2 rounded-2xl border border-border bg-surface/90 p-2 shadow-2xl shadow-brand/10 backdrop-blur sm:flex"
       >
         <IconButton
           size="md"

@@ -28,6 +28,7 @@ export function toMatchView(
     status: match.status,
     winnerTeamId: match.winnerTeamId,
     createdAt: match.createdAt,
+    finishedAt: match.status === 'COMPLETED' ? match.updatedAt : null,
     teams: match.teams.map((team) => ({
       id: team.id,
       captainId: team.captainId,

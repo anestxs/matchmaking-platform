@@ -2,6 +2,7 @@ import Image from 'next/image';
 import clsx from 'clsx';
 
 const SIZES = {
+  xs: 'size-8 text-sm',
   sm: 'size-9 text-sm',
   md: 'size-11 text-base',
   lg: 'size-20 text-3xl shadow-2xl shadow-brand/25',

@@ -3,6 +3,9 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   UploadedFile,
@@ -18,6 +21,11 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 @Controller('users')
 export class UsersController {
   constructor(private readonly users: UsersService) {}
+
+  @Get(':id')
+  profile(@Param('id', ParseUUIDPipe) id: string) {
+    return this.users.profile(id);
+  }
 
   @Patch('me')
   updateProfile(

@@ -6,8 +6,10 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import { seconds, Throttle } from '@nestjs/throttler';
+import { MatchHistoryQueryDto } from './dto/match-history-query.dto';
 import { MatchesService } from './matches.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
@@ -18,6 +20,14 @@ export class MatchesController {
   @Get('current')
   current(@CurrentUser() user: { userId: string }) {
     return this.matches.current(user.userId);
+  }
+
+  @Get('history')
+  history(
+    @CurrentUser() user: { userId: string },
+    @Query() { cursor, userId }: MatchHistoryQueryDto,
+  ) {
+    return this.matches.history(userId ?? user.userId, cursor);
   }
 
   @Get(':id')

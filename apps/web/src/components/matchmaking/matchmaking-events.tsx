@@ -3,13 +3,14 @@
 import { toast } from 'sonner';
 import { ReadyCheckDialog } from '@/components/matchmaking/ready-check-dialog';
 import { useQueueStatus, useRefreshMatchmaking } from '@/components/matchmaking/use-matchmaking';
+import { useRefreshStats } from '@/components/stats/use-stats';
 import type { User } from '@/lib/auth-context';
 import {
   fetchMatch,
   type MatchCancelled,
   type MatchFinished,
+  outcomeFor,
   type QueueStopped,
-  teamOf,
 } from '@/lib/matchmaking';
 import { RealtimeEvent } from '@/lib/realtime';
 import { useRealtimeEvent } from '@/lib/realtime-provider';
@@ -22,6 +23,7 @@ const STOP_MESSAGES: Record<QueueStopped['reason'], string> = {
 export function MatchmakingEvents({ user }: { user: User }) {
   const { data: status } = useQueueStatus(user.id);
   const refresh = useRefreshMatchmaking(user.id);
+  const refreshStats = useRefreshStats(user.id);
 
   useRealtimeEvent('connect', refresh);
   useRealtimeEvent(RealtimeEvent.QueueChanged, refresh);
@@ -48,16 +50,17 @@ export function MatchmakingEvents({ user }: { user: User }) {
 
   useRealtimeEvent<MatchFinished>(RealtimeEvent.MatchFinished, async ({ matchId }) => {
     void refresh();
+    void refreshStats();
 
     const match = await fetchMatch(matchId).catch(() => null);
-    const team = match && teamOf(match, user.id);
-    const you = team?.members.find((member) => member.user?.id === user.id);
+    const outcome = match && outcomeFor(match, user.id);
 
-    if (!match || !team || !you) return;
+    if (!outcome) return;
 
-    const rating = you.mmrAfter === null ? '' : ` Rating ${you.mmrBefore} → ${you.mmrAfter}.`;
+    const rating =
+      outcome.mmrAfter === null ? '' : ` Rating ${outcome.mmrBefore} → ${outcome.mmrAfter}.`;
 
-    if (team.id === match.winnerTeamId) {
+    if (outcome.won) {
       toast.success(`You won the match.${rating}`);
     } else {
       toast(`You lost the match.${rating}`);

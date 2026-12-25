@@ -2,14 +2,17 @@ import {
   ConflictException,
   Injectable,
   Logger,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { AVATAR_MAX_BYTES, toAvatarImage } from './avatar-image';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { PUBLIC_USER_INCLUDE, toPublicUser } from './public-user';
+import { FRIEND_USER_SELECT } from '../friends/friend-view';
 import { isRecordNotFound, isUniqueViolation } from '../prisma/prisma-errors';
 import { PrismaService } from '../prisma/prisma.service';
+import { RatingsService } from '../ratings/ratings.service';
 import { StorageService } from '../storage/storage.service';
 
 @Injectable()
@@ -19,7 +22,21 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly ratings: RatingsService,
   ) {}
+
+  async profile(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { ...FRIEND_USER_SELECT, createdAt: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException('This player does not exist.');
+    }
+
+    return { user, ratings: await this.ratings.listForUser(userId) };
+  }
 
   async updateProfile(userId: string, { nickname, tag }: UpdateProfileDto) {
     try {

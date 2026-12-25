@@ -9,7 +9,7 @@ type MatchTeamListProps = {
 
 export function MatchTeamList({ title, team, userId }: MatchTeamListProps) {
   return (
-    <div className="rounded-xl border border-border bg-background p-4">
+    <div className="holo rounded-xl border border-border p-4">
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-semibold">{title}</h3>
         <span className="text-sm text-muted">
