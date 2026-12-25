@@ -14,6 +14,8 @@ import { RealtimeService } from '../realtime/realtime.service';
 
 export type TeamDraft = { userId: string; partyId?: string }[];
 
+const HISTORY_PAGE_SIZE = 20;
+
 @Injectable()
 export class MatchesService {
   constructor(
@@ -33,6 +35,27 @@ export class MatchesService {
     });
 
     return match ? this.view(match) : null;
+  }
+
+  async history(userId: string, cursor?: string) {
+    const matches = await this.prisma.match.findMany({
+      where: {
+        status: 'COMPLETED',
+        teams: { some: { members: { some: { userId } } } },
+      },
+      include: MATCH_INCLUDE,
+      orderBy: { id: 'desc' },
+      take: HISTORY_PAGE_SIZE + 1,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+
+    const page = matches.slice(0, HISTORY_PAGE_SIZE);
+
+    return {
+      items: page.map((match) => this.view(match)),
+      nextCursor:
+        matches.length > HISTORY_PAGE_SIZE ? (page.at(-1)?.id ?? null) : null,
+    };
   }
 
   async get(userId: string, matchId: string) {

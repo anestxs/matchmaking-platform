@@ -40,7 +40,16 @@ export type Match = {
   status: 'ONGOING' | 'COMPLETED' | 'CANCELLED';
   winnerTeamId: string | null;
   createdAt: string;
+  finishedAt: string | null;
   teams: MatchTeam[];
+};
+
+export type MatchHistoryPage = { items: Match[]; nextCursor: string | null };
+
+export type MatchOutcome = {
+  won: boolean;
+  mmrBefore: number;
+  mmrAfter: number | null;
 };
 
 export type QueueStopped = { reason: 'party-changed' | 'player-unavailable' };
@@ -55,6 +64,10 @@ export function queueQueryKey(userId: string) {
   return ['queue', userId] as const;
 }
 
+export function matchHistoryQueryKey(userId: string) {
+  return ['match', 'history', userId] as const;
+}
+
 export function currentMatchQueryKey(userId: string) {
   return ['match', 'current', userId] as const;
 }
@@ -66,6 +79,15 @@ export function formatClock(totalSeconds: number) {
 
 export function teamOf(match: Match, userId: string) {
   return match.teams.find((team) => team.members.some((member) => member.user?.id === userId));
+}
+
+export function outcomeFor(match: Match, userId: string): MatchOutcome | null {
+  const team = teamOf(match, userId);
+  const you = team?.members.find((member) => member.user?.id === userId);
+
+  if (!team || !you) return null;
+
+  return { won: team.id === match.winnerTeamId, mmrBefore: you.mmrBefore, mmrAfter: you.mmrAfter };
 }
 
 export function fetchQueueStatus() {
@@ -90,6 +112,13 @@ export function declineMatch() {
 
 export function fetchCurrentMatch() {
   return api<Match | null>('/matches/current');
+}
+
+export function fetchMatchHistory(userId: string, cursor: string | null) {
+  const params = new URLSearchParams({ userId });
+  if (cursor) params.set('cursor', cursor);
+
+  return api<MatchHistoryPage>(`/matches/history?${params}`);
 }
 
 export function fetchMatch(id: string) {

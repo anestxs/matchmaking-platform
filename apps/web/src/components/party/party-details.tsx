@@ -1,70 +1,41 @@
 'use client';
 
-import { useId } from 'react';
 import { toast } from 'sonner';
 import CheckIcon from '@/assets/icons/check.svg';
 import CrownIcon from '@/assets/icons/crown.svg';
 import XIcon from '@/assets/icons/x.svg';
 import { FriendRow } from '@/components/friends/friend-row';
 import { useFriendsDrawer } from '@/components/friends/friends-drawer-context';
-import { ModePicker } from '@/components/party/mode-picker';
 import { PartySlot } from '@/components/party/party-slot';
 import { usePartyMutations } from '@/components/party/use-party';
-import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
-import { Pill } from '@/components/ui/pill';
 import type { User } from '@/lib/auth-context';
 import { playerId } from '@/lib/friends';
-import { MAX_PARTY_SIZE, modeLabel, MODES, type Party } from '@/lib/party';
+import { MAX_PARTY_SIZE, type Mode, MODES, type Party } from '@/lib/party';
 
 type PartyDetailsProps = {
   user: User;
   party: Party;
+  mode?: Mode;
 };
 
-export function PartyDetails({ user, party }: PartyDetailsProps) {
-  const headingId = useId();
-  const {
-    setMode,
-    leave,
-    kick,
-    cancel,
-    acceptJoinRequest,
-    declineJoinRequest,
-    transferLeadership,
-  } = usePartyMutations(user.id);
+export function PartyDetails({ user, party, mode = party.mode }: PartyDetailsProps) {
+  const { kick, cancel, acceptJoinRequest, declineJoinRequest, transferLeadership } =
+    usePartyMutations(user.id);
   const { openDrawer } = useFriendsDrawer();
 
   const isLeader = party.leaderId === user.id;
-  const mode = setMode.isPending ? setMode.variables : party.mode;
   const size = MODES.find((option) => option.value === mode)?.size ?? party.size;
   const taken = party.members.length + party.invitations.length;
   const openSlots = Math.max(0, size - taken);
 
   return (
-    <section aria-labelledby={headingId} className="animate-fade-in motion-reduce:animate-none">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 id={headingId} className="text-lg font-semibold tracking-tight">
-            Your party
-          </h2>
-          <p className="text-sm text-muted tabular-nums">
-            {party.members.length}/{size} players
-          </p>
-        </div>
+    <section aria-label="Your party" className="animate-fade-in motion-reduce:animate-none">
+      <p className="text-xs font-semibold tracking-wider text-muted uppercase tabular-nums">
+        Your party · {party.members.length}/{size}
+      </p>
 
-        {isLeader ? (
-          <ModePicker
-            value={mode}
-            memberCount={party.members.length}
-            onChange={(mode) => setMode.mutate(mode)}
-          />
-        ) : (
-          <Pill>{modeLabel(party.mode)}</Pill>
-        )}
-      </div>
-
-      <ul className="mt-5 flex flex-col">
+      <ul className="mt-2 flex flex-col">
         {party.members.map((member) => {
           const id = playerId(member.user);
           const isSelf = member.user.id === user.id;
@@ -178,20 +149,6 @@ export function PartyDetails({ user, party }: PartyDetailsProps) {
           />
         ))}
       </ul>
-
-      <div className="mt-5 flex justify-end">
-        <Button
-          type="button"
-          variant="secondary"
-          loading={leave.isPending}
-          loadingLabel="Leaving the party"
-          onClick={() =>
-            leave.mutate(undefined, { onSuccess: () => toast.success('You left the party.') })
-          }
-        >
-          Leave party
-        </Button>
-      </div>
     </section>
   );
 }

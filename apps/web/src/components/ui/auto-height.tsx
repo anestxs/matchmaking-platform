@@ -22,9 +22,9 @@ export function AutoHeight({ children }: { children: ReactNode }) {
   return (
     <div
       style={{ height }}
-      className="-m-3 overflow-hidden transition-[height] duration-300 ease-out motion-reduce:transition-none"
+      className="-m-6 overflow-hidden transition-[height] duration-300 ease-out motion-reduce:transition-none"
     >
-      <div ref={contentRef} className="p-3">
+      <div ref={contentRef} className="p-6">
         {children}
       </div>
     </div>

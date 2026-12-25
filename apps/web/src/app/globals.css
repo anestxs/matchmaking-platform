@@ -127,6 +127,52 @@
   }
 }
 
+@utility holo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--color-background);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: conic-gradient(
+      from 210deg at 80% 0%,
+      transparent,
+      color-mix(in oklab, var(--color-brand) 22%, transparent),
+      color-mix(in oklab, var(--color-accent) 20%, transparent),
+      color-mix(in oklab, var(--color-brand) 12%, transparent),
+      transparent 60%
+    );
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      100deg,
+      transparent 35%,
+      color-mix(in oklab, var(--color-shine) 7%, transparent) 50%,
+      transparent 65%
+    );
+    animation: var(--animate-shimmer);
+    animation-duration: 7s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      animation: none;
+      opacity: 0;
+    }
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

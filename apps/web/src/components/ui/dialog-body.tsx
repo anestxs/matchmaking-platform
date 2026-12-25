@@ -1,0 +1,9 @@
+import type { ReactNode } from 'react';
+
+export function DialogBody({ children }: { children: ReactNode }) {
+  return (
+    <div className="mr-1.5 mb-1.5 min-h-0 flex-1 overflow-y-auto pt-1 pr-4.5 pb-6 pl-6">
+      {children}
+    </div>
+  );
+}
