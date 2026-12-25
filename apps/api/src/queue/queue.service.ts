@@ -181,7 +181,7 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
     const ticket = await this.store.ticket(ticketId);
 
     if (readyCheckId) {
-      await this.readyChecks.fail(readyCheckId);
+      await this.readyChecks.fail(readyCheckId, ticketId);
     }
 
     const cancelled = await this.store.cancelTicket(ticketId);

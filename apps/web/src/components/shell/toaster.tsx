@@ -1,12 +1,17 @@
 'use client';
 
+import { createPortal } from 'react-dom';
 import { Toaster as SonnerToaster } from 'sonner';
+import { useTopLayerHost } from '@/components/shell/use-top-layer-host';
 import { useTheme } from '@/lib/use-theme';
 
 export function Toaster() {
   const theme = useTheme();
+  const host = useTopLayerHost();
 
-  return (
+  if (!host) return null;
+
+  return createPortal(
     <SonnerToaster
       theme={theme}
       position="bottom-center"
@@ -21,6 +26,7 @@ export function Toaster() {
             '!border-border !bg-surface !text-muted !transition-colors hover:!bg-surface-hover hover:!text-foreground',
         },
       }}
-    />
+    />,
+    host,
   );
 }

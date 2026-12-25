@@ -26,7 +26,7 @@ export function Drawer({ open, title, onClose, children }: DrawerProps) {
       className={clsx(
         'fixed top-4 right-4 bottom-4 left-auto m-0 h-auto max-h-none w-[min(22rem,calc(100%-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-surface p-0 text-foreground shadow-2xl shadow-brand/10',
         'translate-x-[calc(100%+2rem)] opacity-0 transition-[translate,opacity,display,overlay] transition-discrete duration-300 ease-out',
-        'open:flex open:translate-x-0 open:opacity-100 starting:open:translate-x-[calc(100%+2rem)] starting:open:opacity-0',
+        'open:flex open:translate-none open:opacity-100 starting:open:translate-x-[calc(100%+2rem)] starting:open:opacity-0',
         'backdrop:bg-background/70 backdrop:opacity-0 backdrop:backdrop-blur-sm backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-300',
         'open:backdrop:opacity-100 starting:open:backdrop:opacity-0',
         'motion-reduce:transition-none motion-reduce:backdrop:transition-none',

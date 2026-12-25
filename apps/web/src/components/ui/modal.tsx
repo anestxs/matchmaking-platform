@@ -23,7 +23,7 @@ export function Modal({ open, title, description, onClose, children }: ModalProp
       aria-describedby={description ? descriptionId : undefined}
       onCancel={onCancel}
       onClick={onClick}
-      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-2xl border border-border bg-surface p-6 text-foreground shadow-2xl shadow-brand/10 backdrop:bg-background/70 backdrop:backdrop-blur-sm open:animate-rise-in motion-reduce:open:animate-none"
+      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-2xl border border-border bg-surface p-6 text-foreground shadow-2xl shadow-brand/10 backdrop:bg-background/70 backdrop:backdrop-blur-sm open:animate-rise-in open:[animation-fill-mode:backwards] motion-reduce:open:animate-none"
     >
       <h2 id={titleId} className="text-xl font-semibold tracking-tight">
         {title}

@@ -20,7 +20,7 @@ export function AskToJoinButton({ userId, friend }: AskToJoinButtonProps) {
     friendParty !== undefined &&
     friendParty.partyId !== data?.party?.id &&
     friendParty.memberCount < friendParty.size &&
-    !friendParty.requested;
+    !friendParty.requestId;
 
   if (!canAsk) return null;
 

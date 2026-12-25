@@ -107,12 +107,16 @@ or per-tournament.
 - The platform covers **matchmaking only**; the game itself is played
   elsewhere.
 - **Ready check:** when a match is found, every player has **30 seconds** to
-  accept it. If everyone accepts, the match starts. If anyone declines or does
-  not answer, the match is cancelled. Players who accepted return to the queue
-  and keep their original queue time. A solo player or party that did not
-  accept stops searching: its queue entry is removed, and a party stays intact.
-  A party queues as one unit, so if any of its members did not accept, the
-  whole party stops searching.
+  accept it. If everyone accepts, the match starts. Otherwise the match is
+  cancelled and everyone else returns to the queue with their original queue
+  time:
+  - **Decline** (or leaving the queue during the ready check): only the solo
+    player or party that declined stops searching. Players who had not answered
+    yet keep searching.
+  - **Timeout**: every solo player or party that did not accept in time stops
+    searching; those that accepted keep searching.
+  A party queues as one unit, so one member declining or not answering stops
+  the whole party's search. The party itself stays intact.
 - Either team's **captain** ends the match with "Finish game". One click from
   one captain is enough.
 - The winner comes from a **result provider** behind an interface. With no real
@@ -249,7 +253,8 @@ two ways:
   The party is deleted when its last member leaves.
 - Friends can see which party a friend is in (mode and player count) and can
   **ask to join** it. A join request, like an invitation, waits for the
-  leader's answer.
+  leader's answer. The requester can cancel it, and all of a player's pending
+  requests are dropped once they join or create a party.
 - Joining a party, through an invitation or an accepted request, **leaves the
   current party** first.
 - Declining an invitation or a join request notifies the other side.

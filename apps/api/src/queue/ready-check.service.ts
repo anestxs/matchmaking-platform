@@ -62,7 +62,7 @@ export class ReadyCheckService {
   }
 
   async accept(userId: string) {
-    const check = await this.checkOfUser(userId);
+    const { check } = await this.checkOfUser(userId);
 
     const accepted = await this.store.redis.eval(
       ACCEPT_SCRIPT,
@@ -90,13 +90,18 @@ export class ReadyCheckService {
   }
 
   async decline(userId: string) {
-    const check = await this.checkOfUser(userId);
-    await this.fail(check.id);
+    const { check, ticketId } = await this.checkOfUser(userId);
+    await this.fail(check.id, ticketId);
     return { success: true };
   }
 
-  async fail(readyCheckId: string) {
-    const result = await this.store.redis.eval(FAIL_SCRIPT, 0, readyCheckId);
+  async fail(readyCheckId: string, declinedTicketId?: string) {
+    const result = await this.store.redis.eval(
+      FAIL_SCRIPT,
+      0,
+      readyCheckId,
+      declinedTicketId ?? '',
+    );
 
     if (!Array.isArray(result)) return;
 
@@ -189,7 +194,9 @@ export class ReadyCheckService {
     this.realtime.emitToUsers(check.userIds, RealtimeEvent.QueueChanged);
   }
 
-  private async checkOfUser(userId: string): Promise<ReadyCheck> {
+  private async checkOfUser(
+    userId: string,
+  ): Promise<{ check: ReadyCheck; ticketId: string }> {
     const ticketId = await this.store.ticketIdOfUser(userId);
     const readyCheckId = ticketId
       ? await this.store.readyCheckIdOfTicket(ticketId)
@@ -198,10 +205,10 @@ export class ReadyCheckService {
       ? await this.store.readyCheck(readyCheckId)
       : null;
 
-    if (!check) {
+    if (!ticketId || !check) {
       throw new NotFoundException('There is no match waiting for you.');
     }
 
-    return check;
+    return { check, ticketId };
   }
 }
