@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { Geist } from 'next/font/google';
 import clsx from 'clsx';
+import { MatchmakingRealtime } from '@/components/matchmaking/matchmaking-realtime';
+import { PartyRealtime } from '@/components/party/party-realtime';
 import { SettingsLink } from '@/components/shell/settings-link';
 import { SiteLogo } from '@/components/shell/site-logo';
 import { ThemeScript } from '@/components/shell/theme-script';
@@ -54,6 +56,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               </div>
               {children}
               <Toaster />
+              <PartyRealtime />
+              <MatchmakingRealtime />
             </RealtimeProvider>
           </AuthProvider>
         </QueryProvider>

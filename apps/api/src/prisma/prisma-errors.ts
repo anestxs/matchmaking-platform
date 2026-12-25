@@ -17,3 +17,12 @@ export function isRecordNotFound(
     error.code === 'P2025'
   );
 }
+
+export function isWriteConflict(
+  error: unknown,
+): error is Prisma.PrismaClientKnownRequestError {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2034'
+  );
+}

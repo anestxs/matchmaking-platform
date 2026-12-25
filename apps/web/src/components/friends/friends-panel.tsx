@@ -7,11 +7,16 @@ import { AddFriendForm } from '@/components/friends/add-friend-form';
 import { FriendRow } from '@/components/friends/friend-row';
 import { FriendsGroup } from '@/components/friends/friends-group';
 import { useFriendMutations, useFriends } from '@/components/friends/use-friends';
+import { AskToJoinButton } from '@/components/party/ask-to-join-button';
+import { InviteToPartyButton } from '@/components/party/invite-to-party-button';
+import { PartyInvitesGroup } from '@/components/party/party-invites-group';
+import { useParty } from '@/components/party/use-party';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Loader } from '@/components/ui/loader';
 import type { User } from '@/lib/auth-context';
 import { type FriendEntry, playerId } from '@/lib/friends';
+import { friendPartyDetail } from '@/lib/party';
 
 type FriendsPanelProps = {
   user: User;
@@ -21,6 +26,7 @@ type FriendsPanelProps = {
 export function FriendsPanel({ user, focusAddFriend = false }: FriendsPanelProps) {
   const { data, isPending, isError, refetch } = useFriends(user.id);
   const { accept, remove } = useFriendMutations(user.id);
+  const { data: partyState } = useParty(user.id);
 
   const isBusy = (entry: FriendEntry) =>
     (accept.isPending && accept.variables === entry.id) ||
@@ -45,6 +51,8 @@ export function FriendsPanel({ user, focusAddFriend = false }: FriendsPanelProps
         </div>
       ) : (
         <div className="flex flex-col gap-5">
+          <PartyInvitesGroup userId={user.id} />
+
           {data.incoming.length > 0 ? (
             <FriendsGroup title="Requests" count={data.incoming.length}>
               {data.incoming.map((entry) => (
@@ -78,7 +86,14 @@ export function FriendsPanel({ user, focusAddFriend = false }: FriendsPanelProps
           <FriendsGroup title="Friends" count={data.friends.length}>
             {data.friends.length > 0 ? (
               data.friends.map((entry) => (
-                <FriendRow key={entry.id} user={entry.user} online={entry.online}>
+                <FriendRow
+                  key={entry.id}
+                  user={entry.user}
+                  online={entry.online}
+                  detail={friendPartyDetail(partyState, entry.user.id)}
+                >
+                  <AskToJoinButton userId={user.id} friend={entry.user} />
+                  <InviteToPartyButton userId={user.id} friend={entry.user} />
                   <IconButton
                     label={`Remove ${playerId(entry.user)} from friends`}
                     tone="danger"

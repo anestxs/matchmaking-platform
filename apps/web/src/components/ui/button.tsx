@@ -10,9 +10,17 @@ const VARIANTS: Record<Variant, string> = {
   danger: 'bg-danger text-danger-foreground shadow-lg shadow-danger/25 hover:bg-danger/90',
 };
 
-export function buttonClasses(variant: Variant = 'primary') {
+type Size = 'sm' | 'md';
+
+const SIZES: Record<Size, string> = {
+  sm: 'h-9 rounded-lg px-4 text-sm',
+  md: 'h-11 rounded-xl px-6',
+};
+
+export function buttonClasses(variant: Variant = 'primary', size: Size = 'md') {
   return clsx(
-    'inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-6 font-medium transition-colors whitespace-nowrap',
+    'inline-flex cursor-pointer items-center justify-center gap-2 font-medium transition-colors whitespace-nowrap',
+    SIZES[size],
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
     'disabled:cursor-not-allowed disabled:not-aria-busy:opacity-60',
     VARIANTS[variant],
@@ -21,12 +29,14 @@ export function buttonClasses(variant: Variant = 'primary') {
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> & {
   variant?: Variant;
+  size?: Size;
   loading?: boolean;
   loadingLabel?: string;
 };
 
 export function Button({
   variant = 'primary',
+  size = 'md',
   loading = false,
   loadingLabel = 'Loading',
   disabled,
@@ -35,7 +45,7 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
-      className={clsx(buttonClasses(variant), 'relative')}
+      className={clsx(buttonClasses(variant, size), 'relative')}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}
