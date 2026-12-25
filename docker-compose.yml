@@ -37,7 +37,20 @@ services:
     ports:
       - '1025:1025'
       - '8025:8025'
+  storage:
+    image: chrislusf/seaweedfs:latest
+    container_name: matchmaking-storage
+    restart: unless-stopped
+    command: ['mini', '-dir=/data', '-master.telemetry=false']
+    environment:
+      AWS_ACCESS_KEY_ID: matchmaking
+      AWS_SECRET_ACCESS_KEY: matchmaking-secret
+    ports:
+      - '8333:8333'
+    volumes:
+      - matchmaking-storage-data:/data
 
 volumes:
   matchmaking-postgres-data:
   matchmaking-redis-data:
+  matchmaking-storage-data:

@@ -16,14 +16,11 @@ import { api } from '@/lib/api';
 import { type Session, useAuth } from '@/lib/auth-context';
 import { errorMessage } from '@/lib/error-message';
 import { passwordRule } from '@/lib/password-rule';
+import { nicknameRule, tagRule } from '@/lib/profile-rules';
 
 const registerSchema = z.object({
-  nickname: z
-    .string()
-    .min(3, 'At least 3 characters.')
-    .max(20, 'At most 20 characters.')
-    .regex(/^[A-Za-z0-9_]+$/, 'Letters, digits and underscore only.'),
-  tag: z.string().regex(/^\d{4}$/, 'Exactly four digits.'),
+  nickname: nicknameRule,
+  tag: tagRule,
   email: z.union([z.literal(''), z.email('Enter a valid email address.')]),
   password: passwordRule,
 });

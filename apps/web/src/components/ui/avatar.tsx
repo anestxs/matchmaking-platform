@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import clsx from 'clsx';
 
 const SIZES = {
@@ -8,19 +9,20 @@ const SIZES = {
 
 type AvatarProps = {
   name: string;
+  src?: string | null;
   size?: keyof typeof SIZES;
 };
 
-export function Avatar({ name, size = 'sm' }: AvatarProps) {
+export function Avatar({ name, src, size = 'sm' }: AvatarProps) {
   return (
     <span
       aria-hidden
       className={clsx(
-        'flex shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand to-accent font-semibold text-brand-foreground uppercase',
+        'relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-linear-to-br from-brand to-accent font-semibold text-brand-foreground uppercase',
         SIZES[size],
       )}
     >
-      {name[0]}
+      {src ? <Image src={src} alt="" fill unoptimized className="object-cover" /> : name[0]}
     </span>
   );
 }

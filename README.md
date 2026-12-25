@@ -109,7 +109,8 @@ considers rating distribution/variance, not just the mean.
 ## Infrastructure
 
 ### Local
-- **Docker Compose** — app(s), PostgreSQL, Redis (and RabbitMQ when introduced) as
+- **Docker Compose** — app(s), PostgreSQL, Redis, S3-compatible object storage
+  (SeaweedFS) for avatars (and RabbitMQ when introduced) as
   isolated containers.
 
 ### Cloud (AWS)

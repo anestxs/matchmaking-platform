@@ -81,6 +81,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     '/auth/password/forgot',
     '/auth/password/reset',
     '/auth/email/verify',
+    '/auth/email/change/confirm',
   ];
 
   const response = await request(path, init);

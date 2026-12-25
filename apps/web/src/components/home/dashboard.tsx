@@ -8,7 +8,7 @@ export function Dashboard({ user }: { user: User }) {
   return (
     <section className="relative mx-auto flex w-full max-w-3xl animate-rise-in flex-col items-center gap-10 px-6 py-24 text-center motion-reduce:animate-none">
       <div className="flex flex-col items-center gap-4">
-        <Avatar name={name} size="lg" />
+        <Avatar name={name} src={user.avatarUrl} size="lg" />
 
         <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
           Welcome back,{' '}

@@ -16,6 +16,11 @@ interface RefreshPayload {
   jti: string;
 }
 
+export interface EmailChange {
+  userId: string;
+  newEmail: string;
+}
+
 interface LinkTokenPayload {
   sub: string;
   jti: string;
@@ -209,14 +214,14 @@ export class TokenService {
 
   async issueOneTimeToken(
     prefix: string,
-    userId: string,
+    value: string,
     ttlSeconds: number,
   ): Promise<string> {
     const token = randomBytes(32).toString('base64url');
 
     await this.redis.set(
       this.oneTimeTokenKey(prefix, token),
-      userId,
+      value,
       'EX',
       ttlSeconds,
     );
@@ -279,5 +284,28 @@ export class TokenService {
 
   private passwordResetTtlSeconds(): number {
     return Number(this.config.getOrThrow<string>('PASSWORD_RESET_TTL'));
+  }
+
+  async issueEmailChangeToken(
+    userId: string,
+    newEmail: string,
+  ): Promise<string> {
+    const change: EmailChange = { userId, newEmail };
+
+    return this.issueOneTimeToken(
+      'email_change',
+      JSON.stringify(change),
+      this.emailVerificationTtlSeconds(),
+    );
+  }
+
+  async consumeEmailChangeToken(token: string): Promise<EmailChange> {
+    const value = await this.consumeOneTimeToken('email_change', token);
+
+    if (!value) {
+      throw new BadRequestException('Invalid or expired email change token.');
+    }
+
+    return JSON.parse(value) as EmailChange;
   }
 }

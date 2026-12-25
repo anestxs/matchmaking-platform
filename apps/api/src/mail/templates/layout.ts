@@ -8,7 +8,7 @@ type EmailContent = {
   preheader: string;
   heading: string;
   body: string;
-  action: { label: string; url: string };
+  action?: { label: string; url: string };
   note: string;
 };
 
@@ -21,6 +21,12 @@ const COLORS = {
   brand: '#8b7cf9',
   brandForeground: '#0d0f17',
 } as const;
+
+const GLOW =
+  'radial-gradient(circle at 50% 0%, rgba(139, 124, 249, 0.22) 0, rgba(139, 124, 249, 0) 340px), ' +
+  'radial-gradient(circle at 100% 40%, rgba(95, 153, 248, 0.14) 0, rgba(95, 153, 248, 0) 220px)';
+
+export const LOGO_CID = 'logo@matchmaking-platform';
 
 const FONT_STACK =
   "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
@@ -42,9 +48,33 @@ export function renderEmail(
   const preheader = escapeHtml(content.preheader);
   const heading = escapeHtml(content.heading);
   const body = escapeHtml(content.body);
-  const label = escapeHtml(content.action.label);
-  const url = escapeHtml(content.action.url);
   const note = escapeHtml(content.note);
+  const action = content.action
+    ? {
+        label: escapeHtml(content.action.label),
+        url: escapeHtml(content.action.url),
+      }
+    : null;
+
+  const button = action
+    ? `
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px;">
+                  <tr>
+                    <td align="center" bgcolor="${COLORS.brand}" style="background-color:${COLORS.brand};border-radius:12px;">
+                      <a href="${action.url}" target="_blank" style="display:block;padding:13px 24px;font-family:${FONT_STACK};font-size:15px;font-weight:600;color:${COLORS.brandForeground};text-decoration:none;">${action.label}</a>
+                    </td>
+                  </tr>
+                </table>
+`
+    : '';
+
+  const fallbackLink = action
+    ? `
+                <p style="margin:24px 0 0;padding-top:20px;border-top:1px solid ${COLORS.border};font-size:12px;line-height:18px;color:${COLORS.muted};">
+                  If the button does not work, copy this link into your browser:<br>
+                  <a href="${action.url}" target="_blank" style="color:${COLORS.brand};word-break:break-all;">${action.url}</a>
+                </p>`
+    : '';
 
   const html = `<!doctype html>
 <html lang="en">
@@ -60,33 +90,21 @@ export function renderEmail(
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.background}" style="background-color:${COLORS.background};">
       <tr>
-        <td align="center" style="padding:40px 16px;">
+        <td align="center" style="padding:40px 16px;background-color:${COLORS.background};background-image:${GLOW};">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
             <tr>
               <td bgcolor="${COLORS.surface}" style="background-color:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:16px;padding:32px;font-family:${FONT_STACK};">
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td width="40" height="40" align="center" valign="middle" bgcolor="${COLORS.background}" style="width:40px;height:40px;background-color:${COLORS.background};border:1px solid ${COLORS.border};border-radius:9px;font-family:${FONT_STACK};font-size:15px;font-weight:800;color:${COLORS.brand};">MP</td>
+                    <td><img src="cid:${LOGO_CID}" width="40" height="40" alt="${PRODUCT_NAME}" style="display:block;width:40px;height:40px;border:0;"></td>
                   </tr>
                 </table>
 
                 <h1 style="margin:24px 0 0;font-size:24px;line-height:32px;font-weight:600;color:${COLORS.foreground};">${heading}</h1>
                 <p style="margin:8px 0 0;font-size:14px;line-height:22px;color:${COLORS.muted};">${body}</p>
-
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px;">
-                  <tr>
-                    <td align="center" bgcolor="${COLORS.brand}" style="background-color:${COLORS.brand};border-radius:12px;">
-                      <a href="${url}" target="_blank" style="display:block;padding:13px 24px;font-family:${FONT_STACK};font-size:15px;font-weight:600;color:${COLORS.brandForeground};text-decoration:none;">${label}</a>
-                    </td>
-                  </tr>
-                </table>
-
+${button}
                 <p style="margin:24px 0 0;font-size:13px;line-height:20px;color:${COLORS.muted};">${note}</p>
-
-                <p style="margin:24px 0 0;padding-top:20px;border-top:1px solid ${COLORS.border};font-size:12px;line-height:18px;color:${COLORS.muted};">
-                  If the button does not work, copy this link into your browser:<br>
-                  <a href="${url}" target="_blank" style="color:${COLORS.brand};word-break:break-all;">${url}</a>
-                </p>
+${fallbackLink}
               </td>
             </tr>
             <tr>
@@ -103,8 +121,9 @@ export function renderEmail(
     content.heading,
     '',
     content.body,
-    '',
-    `${content.action.label}: ${content.action.url}`,
+    ...(content.action
+      ? ['', `${content.action.label}: ${content.action.url}`]
+      : []),
     '',
     content.note,
     '',

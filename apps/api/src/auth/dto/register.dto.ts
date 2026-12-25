@@ -2,24 +2,17 @@ import {
   IsEmail,
   IsOptional,
   IsString,
-  Length,
-  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { IsNickname } from '../../users/decorators/is-nickname.decorator';
+import { IsTag } from '../../users/decorators/is-tag.decorator';
 
 export class RegisterDto {
-  @IsString()
-  @Length(3, 20)
-  @Matches(/^[a-zA-Z0-9_]+$/, {
-    message: 'nickname: only letters, digits, and underscore',
-  })
+  @IsNickname()
   nickname!: string;
 
-  @IsString()
-  @Matches(/^\d{4}$/, {
-    message: 'tag: exactly 4 digits',
-  })
+  @IsTag()
   tag!: string;
 
   @IsString()
