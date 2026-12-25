@@ -25,6 +25,7 @@ import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { SetPasswordDto } from './dto/set-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
+import { DiscordLinkErrorFilter } from './filters/discord-link-error.filter';
 import { DiscordLoginErrorFilter } from './filters/discord-login-error.filter';
 import { DiscordAuthGuard } from './guards/discord-auth.guard';
 import { DiscordLinkGuard } from './guards/discord-link.guard';
@@ -156,6 +157,7 @@ export class AuthController {
 
   @Public()
   @UseGuards(DiscordLinkGuard)
+  @UseFilters(DiscordLinkErrorFilter)
   @Get('discord/link/callback')
   discordLinkCallback(@Res() res: Response) {
     res.redirect(

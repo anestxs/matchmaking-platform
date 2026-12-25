@@ -18,7 +18,12 @@ export const REDIS_CLIENT = Symbol('REDIS_CLIENT');
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
         const client = new Redis(config.getOrThrow<string>('REDIS_URL'));
-        client.on('error', (e) => Logger.error(e.message, 'Redis'));
+        client.on('error', (e: Error & { code?: string }) =>
+          Logger.error(
+            `${e.code ?? e.name}: ${e.message || 'connection failed'}`,
+            'Redis',
+          ),
+        );
         return client;
       },
     },

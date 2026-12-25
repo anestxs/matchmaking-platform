@@ -21,7 +21,7 @@ services:
     container_name: matchmaking-redis
     restart: unless-stopped
     ports:
-      - '6379:6379'
+      - '6380:6379'
     volumes:
       - matchmaking-redis-data:/data
     command: ['redis-server', '--appendonly', 'yes']

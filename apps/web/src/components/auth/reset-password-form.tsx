@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/dist/client/link';
+import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -11,6 +11,7 @@ import { TextField } from '@/components/ui/text-field';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { errorMessage } from '@/lib/error-message';
+import { confirmPasswordRule, passwordRule, passwordsMatch } from '@/lib/password-rule';
 
 type ResetState = 'missing' | 'form' | 'success' | 'invalid';
 
@@ -40,13 +41,10 @@ const RESULT: Record<Exclude<ResetState, 'form'>, ResultCopy> = {
 
 const ResetPasswordSchema = z
   .object({
-    password: z.string().min(8, 'At least 8 characters.').max(128, 'At most 128 characters.'),
-    confirmPassword: z.string(),
+    password: passwordRule,
+    confirmPassword: confirmPasswordRule,
   })
-  .refine((values) => values.password === values.confirmPassword, {
-    message: 'Passwords do not match.',
-    path: ['confirmPassword'],
-  });
+  .refine((values) => values.password === values.confirmPassword, passwordsMatch);
 
 type ResetPasswordValues = z.infer<typeof ResetPasswordSchema>;
 

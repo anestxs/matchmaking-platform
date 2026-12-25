@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import { SettingsLoading } from '@/components/settings/settings-loading';
 import { SettingsView } from '@/components/settings/settings-view';
 
 export const metadata: Metadata = {
@@ -7,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function SettingsPage() {
-  return <SettingsView />;
+  return (
+    <Suspense fallback={<SettingsLoading />}>
+      <SettingsView />
+    </Suspense>
+  );
 }
