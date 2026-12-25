@@ -15,6 +15,7 @@ import { TextField } from '@/components/ui/text-field';
 import { api } from '@/lib/api';
 import { type Session, useAuth } from '@/lib/auth-context';
 import { errorMessage } from '@/lib/error-message';
+import { passwordRule } from '@/lib/password-rule';
 
 const registerSchema = z.object({
   nickname: z
@@ -24,7 +25,7 @@ const registerSchema = z.object({
     .regex(/^[A-Za-z0-9_]+$/, 'Letters, digits and underscore only.'),
   tag: z.string().regex(/^\d{4}$/, 'Exactly four digits.'),
   email: z.union([z.literal(''), z.email('Enter a valid email address.')]),
-  password: z.string().min(8, 'At least 8 characters.').max(128, 'At most 128 characters.'),
+  password: passwordRule,
 });
 
 type RegisterValues = z.infer<typeof registerSchema>;

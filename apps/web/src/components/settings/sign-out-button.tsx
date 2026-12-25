@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import LogOutIcon from '@/assets/icons/log-out.svg';
+import { settingsNavItemClasses } from '@/components/settings/settings-nav-link';
+import { Loader } from '@/components/ui/loader';
 import { useAuth } from '@/lib/auth-context';
 
 export function SignOutButton() {
@@ -23,14 +25,19 @@ export function SignOutButton() {
   }
 
   return (
-    <Button
+    <button
       type="button"
-      variant="secondary"
       onClick={handleSignOut}
-      loading={isSigningOut}
-      loadingLabel="Signing out"
+      disabled={isSigningOut}
+      aria-busy={isSigningOut || undefined}
+      className={settingsNavItemClasses()}
     >
+      {isSigningOut ? (
+        <Loader tone="current" size={12} label="Signing out" className="w-4.5 justify-center" />
+      ) : (
+        <LogOutIcon aria-hidden className="size-4.5" />
+      )}
       Sign out
-    </Button>
+    </button>
   );
 }

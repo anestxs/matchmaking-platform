@@ -12,13 +12,13 @@ export function SettingsSection({ title, description, children }: SettingsSectio
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-2xl border border-border bg-surface p-5 shadow-2xl shadow-brand/10 sm:p-6"
+      className="rounded-2xl border border-border bg-surface p-5 shadow-2xl shadow-brand/10 sm:p-7"
     >
-      <h2 id={headingId} className="font-semibold">
+      <h2 id={headingId} className="text-2xl font-semibold tracking-tight">
         {title}
       </h2>
       <p className="mt-1 text-sm text-muted">{description}</p>
-      <div className="mt-5">{children}</div>
+      <div className="mt-6">{children}</div>
     </section>
   );
 }

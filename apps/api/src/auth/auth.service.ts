@@ -14,6 +14,7 @@ import { Prisma } from '@matchmaking/db';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { OAuthLinkException } from './exceptions/oauth-link.exception';
 import { OAuthLoginException } from './exceptions/oauth-login.exception';
 import { TokenService } from './token.service';
 import { MailService } from '../mail/mail.service';
@@ -270,12 +271,14 @@ export class AuthService {
         });
 
         if (existing) {
-          throw new ConflictException(
+          throw new OAuthLinkException(
+            'already_linked',
             'This user already has a linked Discord account.',
           );
         }
 
-        throw new ConflictException(
+        throw new OAuthLinkException(
+          'account_taken',
           'This Discord account is already linked to another user.',
         );
       }
@@ -355,7 +358,7 @@ export class AuthService {
     );
 
     if (!isCurrentPasswordValid) {
-      throw new UnauthorizedException('Current password is incorrect.');
+      throw new BadRequestException('Current password is incorrect.');
     }
 
     const passwordHash = await argon2.hash(newPassword);

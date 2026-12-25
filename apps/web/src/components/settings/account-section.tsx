@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { EmailStatusPill } from '@/components/settings/email-status-pill';
 import { SettingsSection } from '@/components/settings/settings-section';
 import { Button } from '@/components/ui/button';
 import { InfoTile } from '@/components/ui/info-tile';
@@ -42,7 +43,14 @@ export function AccountSection({ user }: { user: User }) {
         <InfoTile label="Display name">{user.displayName ?? user.nickname}</InfoTile>
 
         <InfoTile label="Email" className="sm:col-span-2">
-          {user.email ?? <span className="font-normal text-muted">Not set</span>}
+          {user.email ? (
+            <span className="flex flex-wrap items-center gap-2">
+              {user.email}
+              <EmailStatusPill isVerified={Boolean(user.emailVerifiedAt)} />
+            </span>
+          ) : (
+            <span className="font-normal text-muted">Not set</span>
+          )}
         </InfoTile>
       </dl>
 
