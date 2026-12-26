@@ -5,6 +5,7 @@ import { ThrottlerModule, ThrottlerGuard, seconds } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
+import { ChatModule } from './chat/chat.module';
 import { FriendsModule } from './friends/friends.module';
 import { MatchesModule } from './matches/matches.module';
 import { PartiesModule } from './parties/parties.module';
@@ -29,6 +30,7 @@ import { UsersModule } from './users/users.module';
     PartiesModule,
     RatingsModule,
     MatchesModule,
+    ChatModule,
     QueueModule,
   ],
   controllers: [AppController],

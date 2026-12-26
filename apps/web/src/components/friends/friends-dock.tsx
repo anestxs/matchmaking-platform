@@ -2,6 +2,7 @@
 
 import PlusIcon from '@/assets/icons/plus.svg';
 import UsersIcon from '@/assets/icons/users.svg';
+import { ChatsButton } from '@/components/chat/chats-button';
 import { useFriendsDrawer } from '@/components/friends/friends-drawer-context';
 import { FriendsPanel } from '@/components/friends/friends-panel';
 import { useFriends, useFriendsRealtime } from '@/components/friends/use-friends';
@@ -50,6 +51,8 @@ export function FriendsDock({ user }: { user: User }) {
             </span>
           ) : null}
         </IconButton>
+
+        <ChatsButton userId={user.id} />
 
         <div className="hidden flex-col items-center gap-2 lg:flex">
           <IconButton size="md" tone="brand" label="Add a friend" onClick={() => openDrawer('add')}>
