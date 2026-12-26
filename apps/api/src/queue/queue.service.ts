@@ -138,6 +138,7 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
       : [userId];
 
     await this.assertNotInMatch(userIds);
+    await this.assertNotInTournament(userIds);
 
     const ticket: QueueTicket = {
       id: randomUUID(),
@@ -206,6 +207,22 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
 
     for (const ticketId of new Set(ticketIds)) {
       if (ticketId) await this.withdraw(ticketId, 'party-changed');
+    }
+  }
+
+  private async assertNotInTournament(userIds: string[]) {
+    const busy = await this.prisma.tournamentParticipant.findFirst({
+      where: {
+        userId: { in: userIds },
+        tournament: { status: { in: ['REGISTRATION', 'ONGOING'] } },
+      },
+      select: { id: true },
+    });
+
+    if (busy) {
+      throw new ConflictException(
+        'Leave the tournament before searching for a match.',
+      );
     }
   }
 

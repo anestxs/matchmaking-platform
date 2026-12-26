@@ -38,6 +38,7 @@ export type Match = {
   id: string;
   mode: Mode;
   status: 'ONGOING' | 'COMPLETED' | 'CANCELLED';
+  tournamentId: string | null;
   winnerTeamId: string | null;
   createdAt: string;
   finishedAt: string | null;
@@ -56,6 +57,8 @@ export type QueueStopped = { reason: 'party-changed' | 'player-unavailable' };
 
 export type MatchCancelled = { readyCheckId: string; requeued: boolean };
 
+export type MatchStarted = { matchId: string; tournamentId?: string };
+
 export type MatchFinished = { matchId: string; winnerTeamId: string | null };
 
 export const READY_CHECK_SECONDS = 30;
@@ -66,6 +69,10 @@ export function queueQueryKey(userId: string) {
 
 export function matchHistoryQueryKey(userId: string) {
   return ['match', 'history', userId] as const;
+}
+
+export function matchQueryKey(id: string) {
+  return ['match', id] as const;
 }
 
 export function currentMatchQueryKey(userId: string) {

@@ -10,6 +10,7 @@ import { AVATAR_MAX_BYTES, toAvatarImage } from './avatar-image';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { PUBLIC_USER_INCLUDE, toPublicUser } from './public-user';
 import { ChatService } from '../chat/chat.service';
+import { TournamentsService } from '../tournaments/tournaments.service';
 import { FRIEND_USER_SELECT } from '../friends/friend-view';
 import { isRecordNotFound, isUniqueViolation } from '../prisma/prisma-errors';
 import { PrismaService } from '../prisma/prisma.service';
@@ -25,6 +26,7 @@ export class UsersService {
     private readonly storage: StorageService,
     private readonly ratings: RatingsService,
     private readonly chat: ChatService,
+    private readonly tournaments: TournamentsService,
   ) {}
 
   async profile(userId: string) {
@@ -64,6 +66,7 @@ export class UsersService {
   async deleteAccount(userId: string) {
     await this.prisma.$transaction(async (tx) => {
       await this.chat.handleUserDeleted(tx, userId);
+      await this.tournaments.handleUserDeleted(tx, userId);
       await tx.user.delete({ where: { id: userId } });
     });
   }

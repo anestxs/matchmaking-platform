@@ -17,6 +17,10 @@ export const RealtimeEvent = {
   ChatChanged: 'chat:changed',
   ChatMessageUpdated: 'chat:message-updated',
   ChatRead: 'chat:read',
+  TournamentChanged: 'tournament:changed',
+  TournamentInvited: 'tournament:invited',
+  TournamentInviteDeclined: 'tournament:invite-declined',
+  TournamentCancelled: 'tournament:cancelled',
 } as const;
 
 export type PresenceChange = { userId: string; online: boolean };

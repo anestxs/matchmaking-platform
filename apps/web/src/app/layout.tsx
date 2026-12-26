@@ -7,6 +7,7 @@ import clsx from 'clsx';
 import { ChatCenter } from '@/components/chat/chat-center';
 import { ChatDrawerProvider } from '@/components/chat/chat-drawer-context';
 import { FriendsDrawerProvider } from '@/components/friends/friends-drawer-context';
+import { DashboardViewProvider } from '@/components/home/dashboard-view-context';
 import { MatchmakingRealtime } from '@/components/matchmaking/matchmaking-realtime';
 import { PartyRealtime } from '@/components/party/party-realtime';
 import { MobileMenu } from '@/components/shell/mobile-menu';
@@ -16,6 +17,7 @@ import { ThemeScript } from '@/components/shell/theme-script';
 import { ThemeToggle } from '@/components/shell/theme-toggle';
 import { Toaster } from '@/components/shell/toaster';
 import { StatsDrawerProvider } from '@/components/stats/stats-drawer-context';
+import { TournamentRealtime } from '@/components/tournaments/tournament-realtime';
 import { AuthProvider } from '@/lib/auth-context';
 import { QueryProvider } from '@/lib/query-provider';
 import { RealtimeProvider } from '@/lib/realtime-provider';
@@ -56,19 +58,22 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <RealtimeProvider>
               <FriendsDrawerProvider>
                 <StatsDrawerProvider>
-                  <ChatDrawerProvider>
-                    <SiteLogo />
-                    <div className="fixed top-4 right-4 z-50 hidden items-center gap-2 sm:flex">
-                      <SettingsLink />
-                      <ThemeToggle />
-                    </div>
-                    <MobileMenu />
-                    {children}
-                    <Toaster />
-                    <PartyRealtime />
-                    <MatchmakingRealtime />
-                    <ChatCenter />
-                  </ChatDrawerProvider>
+                  <DashboardViewProvider>
+                    <ChatDrawerProvider>
+                      <SiteLogo />
+                      <div className="fixed top-4 right-4 z-50 hidden items-center gap-2 sm:flex">
+                        <SettingsLink />
+                        <ThemeToggle />
+                      </div>
+                      <MobileMenu />
+                      {children}
+                      <Toaster />
+                      <PartyRealtime />
+                      <MatchmakingRealtime />
+                      <TournamentRealtime />
+                      <ChatCenter />
+                    </ChatDrawerProvider>
+                  </DashboardViewProvider>
                 </StatsDrawerProvider>
               </FriendsDrawerProvider>
             </RealtimeProvider>

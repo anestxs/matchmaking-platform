@@ -9,34 +9,59 @@ enum TournamentFormat {
   SINGLE_ELIMINATION
 }
 
+enum TournamentRole {
+  PLAYER
+  SPECTATOR
+}
+
 enum EntrySource {
   INVITATION
   CODE
 }
 
 model Tournament {
-  id          String                 @id @default(uuid(7))
-  name        String
-  mode        Mode
-  format      TournamentFormat
-  status      TournamentStatus       @default(REGISTRATION)
-  creatorId   String?
-  creator     User?                  @relation(fields: [creatorId], references: [id], onDelete: SetNull)
-  maxEntries  Int
-  entries     TournamentEntry[]
-  entryCode   String                 @unique
-  startAt     DateTime
-  createdAt   DateTime               @default(now())
-  updatedAt   DateTime               @updatedAt
-  invitations TournamentInvitation[]
-  matches     TournamentMatch[]
+  id           String                  @id @default(uuid(7))
+  name         String
+  mode         Mode
+  format       TournamentFormat
+  status       TournamentStatus        @default(REGISTRATION)
+  creatorId    String?
+  creator      User?                   @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  maxEntries   Int
+  entries      TournamentEntry[]
+  entryCode    String                  @unique
+  startAt      DateTime?
+  finishedAt   DateTime?
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+  participants TournamentParticipant[]
+  invitations  TournamentInvitation[]
+  matches      TournamentMatch[]
+}
+
+model TournamentParticipant {
+  id           String         @id @default(uuid(7))
+  tournamentId String
+  tournament   Tournament     @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         TournamentRole
+  team         Int?
+  locked       Boolean        @default(false)
+  source       EntrySource?
+  dismissedAt  DateTime?
+  joinedAt     DateTime       @default(now())
+
+  @@unique([tournamentId, userId])
+  @@index([userId])
 }
 
 model TournamentEntry {
   id           String                  @id @default(uuid(7))
   tournamentId String
   tournament   Tournament              @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  source       EntrySource
+  name         String
+  seed         Int
   members      TournamentEntryMember[]
   createdAt    DateTime                @default(now())
   asEntryA     TournamentMatch[]       @relation("TournamentMatchEntryA")

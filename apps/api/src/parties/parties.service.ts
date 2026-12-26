@@ -25,12 +25,15 @@ import { isUniqueViolation, isWriteConflict } from '../prisma/prisma-errors';
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeEvent } from '../realtime/realtime-events';
 import { RealtimeService } from '../realtime/realtime.service';
+import { ACTIVE_TOURNAMENT_STATUSES } from '../tournaments/tournament-view';
 
 type Tx = Prisma.TransactionClient;
 
 export type RosterChange = { partyIds: string[]; userIds: string[] };
 
 type LeftParty = { partyId: string; audience: string[] };
+
+type Busy = 'tournament' | 'match';
 
 @Injectable()
 export class PartiesService {
@@ -115,6 +118,8 @@ export class PartiesService {
           throw new ConflictException('This player is already in your party.');
         }
 
+        await this.assertOtherFree(tx, inviteeId);
+
         if (party.members.length >= MODE_TEAM_SIZE[party.mode]) {
           throw new ConflictException('Your party is full.');
         }
@@ -177,6 +182,8 @@ export class PartiesService {
       if (party.members.length >= MODE_TEAM_SIZE[party.mode]) {
         throw new ConflictException('This party is full.');
       }
+
+      await this.assertSelfFree(tx, userId);
 
       const previous = await this.leaveParty(tx, userId);
 
@@ -271,6 +278,8 @@ export class PartiesService {
         throw new ConflictException('This party is full.');
       }
 
+      await this.assertSelfFree(tx, userId);
+
       const friendsInParty = await tx.friendship.count({
         where: {
           status: 'ACCEPTED',
@@ -332,6 +341,8 @@ export class PartiesService {
         if (party.members.length >= MODE_TEAM_SIZE[party.mode]) {
           throw new ConflictException('Your party is full.');
         }
+
+        await this.assertOtherFree(tx, requesterId);
 
         const previous = await this.leaveParty(tx, requesterId);
 
@@ -643,6 +654,47 @@ export class PartiesService {
     if (friendship?.status !== 'ACCEPTED') {
       throw new BadRequestException('You can only invite friends.');
     }
+  }
+
+  private async assertSelfFree(tx: Tx, userId: string) {
+    const busy = await this.busyWith(tx, userId);
+
+    if (busy === 'tournament') {
+      throw new ConflictException(
+        'Leave the tournament before joining a party.',
+      );
+    }
+    if (busy === 'match') {
+      throw new ConflictException('Finish your match before joining a party.');
+    }
+  }
+
+  private async assertOtherFree(tx: Tx, userId: string) {
+    const busy = await this.busyWith(tx, userId);
+
+    if (busy) {
+      throw new ConflictException(`This player is in a ${busy} right now.`);
+    }
+  }
+
+  private async busyWith(tx: Tx, userId: string): Promise<Busy | null> {
+    const [tournament, match] = await Promise.all([
+      tx.tournamentParticipant.findFirst({
+        where: {
+          userId,
+          tournament: { status: { in: [...ACTIVE_TOURNAMENT_STATUSES] } },
+        },
+        select: { id: true },
+      }),
+      tx.matchTeamMember.findFirst({
+        where: { userId, matchTeam: { match: { status: 'ONGOING' } } },
+        select: { id: true },
+      }),
+    ]);
+
+    if (tournament) return 'tournament';
+    if (match) return 'match';
+    return null;
   }
 
   private async transaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {

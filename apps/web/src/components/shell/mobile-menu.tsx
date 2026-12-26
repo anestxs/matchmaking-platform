@@ -9,6 +9,7 @@ import SettingsIcon from '@/assets/icons/settings.svg';
 import UsersIcon from '@/assets/icons/users.svg';
 import { useChatDrawer } from '@/components/chat/chat-drawer-context';
 import { useFriendsDrawer } from '@/components/friends/friends-drawer-context';
+import { ViewToggleMenuRow } from '@/components/home/view-toggle-menu-row';
 import { MenuRow } from '@/components/shell/menu-row';
 import { ThemeToggle } from '@/components/shell/theme-toggle';
 import { useStatsDrawer } from '@/components/stats/stats-drawer-context';
@@ -19,7 +20,7 @@ import { useAuth } from '@/lib/auth-context';
 export function MobileMenu() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   const { openDrawer } = useFriendsDrawer();
   const { openStats } = useStatsDrawer();
   const { show: showChats } = useChatDrawer();
@@ -44,6 +45,7 @@ export function MobileMenu() {
             <ul className="flex flex-col gap-1">
               {onDashboard ? (
                 <>
+                  {user ? <ViewToggleMenuRow userId={user.id} onToggle={openFrom} /> : null}
                   <MenuRow
                     icon={BarChartIcon}
                     label="Ratings and match history"

@@ -3,6 +3,9 @@ import { FRIEND_USER_SELECT } from '../friends/friend-view';
 import type { SkillRating } from '../ratings/rating-strategy';
 
 export const MATCH_INCLUDE = {
+  tournamentMatch: {
+    select: { tournamentId: true, tournament: { select: { creatorId: true } } },
+  },
   teams: {
     orderBy: { id: 'asc' },
     include: {
@@ -26,6 +29,7 @@ export function toMatchView(
     id: match.id,
     mode: match.mode,
     status: match.status,
+    tournamentId: match.tournamentMatch?.tournamentId ?? null,
     winnerTeamId: match.winnerTeamId,
     createdAt: match.createdAt,
     finishedAt: match.status === 'COMPLETED' ? match.updatedAt : null,
