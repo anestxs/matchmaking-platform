@@ -26,14 +26,12 @@ clear boundaries, sharing one PostgreSQL database and one Redis instance.
 
 ## Tech stack
 
-| Area | Choice |
-| --- | --- |
-| Frontend | Next.js (App Router), React, TypeScript, Tailwind CSS, TanStack Query, socket.io-client |
-| Backend | NestJS, Passport (JWT, local, Discord), class-validator, Socket.IO with the Redis adapter |
-| Data | PostgreSQL via Prisma (`@prisma/adapter-pg`), Redis (sessions, queue, locks, rate limits) |
-| Storage | Any S3-compatible bucket for avatars (SeaweedFS locally) |
-| Mail | SMTP (Mailpit locally) |
-| Tooling | pnpm workspaces, Turborepo, ESLint, Prettier, Jest, GitHub Actions, Docker |
+- **Frontend** – Next.js (App Router), React, TypeScript, Tailwind CSS, TanStack Query, socket.io-client
+- **Backend** – NestJS, Passport (JWT, local, Discord), class-validator, Socket.IO with the Redis adapter
+- **Data** – PostgreSQL via Prisma (`@prisma/adapter-pg`), Redis (sessions, queue, locks, rate limits)
+- **Storage** – Any S3-compatible bucket for avatars (SeaweedFS locally)
+- **Mail** – SMTP (Mailpit locally)
+- **Tooling** – pnpm workspaces, Turborepo, ESLint, Prettier, Jest, GitHub Actions, Docker
 
 ---
 
@@ -112,21 +110,17 @@ pnpm --filter @matchmaking/web dev         # http://localhost:3001
 
 Local services from `docker-compose.yml`:
 
-| Service | Address |
-| --- | --- |
-| PostgreSQL | `localhost:5433` |
-| Redis | `localhost:6380` |
-| Mailpit (SMTP / inbox UI) | `localhost:1025` / http://localhost:8025 |
-| SeaweedFS (S3 API) | `localhost:8333` |
+- **PostgreSQL** – `localhost:5433`
+- **Redis** – `localhost:6380`
+- **Mailpit (SMTP / inbox UI)** – `localhost:1025` / http://localhost:8025
+- **SeaweedFS (S3 API)** – `localhost:8333`
 
 ### Scripts (repo root)
 
-| Command | What it does |
-| --- | --- |
-| `pnpm lint` | ESLint in every package (no autofix; use `pnpm --filter @matchmaking/api lint:fix` to fix) |
-| `pnpm typecheck` | `tsc --noEmit` in every package |
-| `pnpm test` | Unit tests (Jest, API) |
-| `pnpm build` | Builds the Prisma package, API and web app |
+- `pnpm lint` – ESLint in every package (no autofix; use `pnpm --filter @matchmaking/api lint:fix` to fix)
+- `pnpm typecheck` – `tsc --noEmit` in every package
+- `pnpm test` – Unit tests (Jest, API)
+- `pnpm build` – Builds the Prisma package, API and web app
 
 ### Database changes
 
@@ -146,26 +140,22 @@ Each app has an `.env.example` listing every key.
 
 **API (`apps/api/.env`)**
 
-| Key | Purpose |
-| --- | --- |
-| `FRONTEND_URL` | Web origin, used for CORS, Socket.IO and links in emails |
-| `DATABASE_URL`, `REDIS_URL` | Connection strings |
-| `JWT_ACCESS_SECRET`, `JWT_ACCESS_TTL` | Access token signing and lifetime (e.g. `15m`) |
-| `JWT_REFRESH_SECRET`, `JWT_REFRESH_TTL` | Refresh token signing and lifetime in seconds |
-| `JWT_LINK_SECRET`, `JWT_LINK_TTL` | One-time token for linking Discord to an existing account, in seconds |
-| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Discord OAuth application |
-| `DISCORD_CALLBACK_URL`, `DISCORD_LINK_CALLBACK_URL` | `<api>/auth/discord/callback` and `<api>/auth/discord/link/callback` |
-| `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` | Outgoing mail |
-| `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SECURE` | Optional SMTP auth; `SMTP_SECURE=true` for implicit TLS (port 465) |
-| `EMAIL_VERIFICATION_TTL`, `PASSWORD_RESET_TTL` | One-time email link lifetimes in seconds |
-| `STORAGE_*` | S3 endpoint, region, keys, bucket and the public base URL for avatars |
-| `TRUST_PROXY` | Number of reverse proxies in front of the API, so rate limits see real client IPs |
+- `FRONTEND_URL` – Web origin, used for CORS, Socket.IO and links in emails
+- `DATABASE_URL`, `REDIS_URL` – Connection strings
+- `JWT_ACCESS_SECRET`, `JWT_ACCESS_TTL` – Access token signing and lifetime (e.g. `15m`)
+- `JWT_REFRESH_SECRET`, `JWT_REFRESH_TTL` – Refresh token signing and lifetime in seconds
+- `JWT_LINK_SECRET`, `JWT_LINK_TTL` – One-time token for linking Discord to an existing account, in seconds
+- `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` – Discord OAuth application
+- `DISCORD_CALLBACK_URL`, `DISCORD_LINK_CALLBACK_URL` – `<api>/auth/discord/callback` and `<api>/auth/discord/link/callback`
+- `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` – Outgoing mail
+- `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SECURE` – Optional SMTP auth; `SMTP_SECURE=true` for implicit TLS (port 465)
+- `EMAIL_VERIFICATION_TTL`, `PASSWORD_RESET_TTL` – One-time email link lifetimes in seconds
+- `STORAGE_*` – S3 endpoint, region, keys, bucket and the public base URL for avatars
+- `TRUST_PROXY` – Number of reverse proxies in front of the API, so rate limits see real client IPs
 
 **Web (`apps/web/.env.local`)**
 
-| Key | Purpose |
-| --- | --- |
-| `NEXT_PUBLIC_API_URL` | Public API URL. Inlined at build time, so a new value needs a rebuild |
+- `NEXT_PUBLIC_API_URL` – Public API URL. Inlined at build time, so a new value needs a rebuild
 
 ---
 
@@ -180,17 +170,15 @@ Each app has an `.env.example` listing every key.
 
 ## Deployment
 
-The production setup is `docker-compose.prod.yml`: PostgreSQL, Redis, a one-off
-`migrate` job, the API and the web app. Mail and object storage are external
-(any SMTP provider and any S3-compatible bucket).
+`docker-compose.prod.yml` runs the whole stack on one server: Caddy (HTTPS with
+automatic certificates), the web app, the API, a one-off `migrate` job, PostgreSQL,
+Redis and SeaweedFS for avatars. Mail goes through any SMTP provider.
 
 ### Images
 
-| Dockerfile | Target | Runs |
-| --- | --- | --- |
-| `apps/api/Dockerfile` | `runtime` | `node dist/main.js` on port 3000 |
-| `apps/api/Dockerfile` | `migrate` | `prisma migrate deploy`, then exits |
-| `apps/web/Dockerfile` | (default) | Next.js standalone server on port 3001 |
+- `apps/api/Dockerfile`, target `runtime` – `node dist/main.js` on port 3000
+- `apps/api/Dockerfile`, target `migrate` – `prisma migrate deploy`, then exits
+- `apps/web/Dockerfile` – Next.js standalone server on port 3001
 
 Both build from the repository root (`docker build -f apps/api/Dockerfile .`).
 The web image needs `NEXT_PUBLIC_API_URL` as a build argument.
@@ -198,24 +186,30 @@ The web image needs `NEXT_PUBLIC_API_URL` as a build argument.
 ### Steps
 
 ```bash
-cp .env.example .env          # fill in secrets and public URLs
+cp .env.example .env          # hostnames, secrets, Discord and SMTP
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 On every start the `migrate` service applies pending migrations, and the API starts
 only after it succeeds.
 
-### Reverse proxy
+### Routing (`deploy/Caddyfile`)
 
-The API and web ports are bound to `127.0.0.1`. Put a reverse proxy with TLS in front
-(Caddy, nginx, Traefik or a cloud load balancer):
+- `APP_DOMAIN/avatars/*` – SeaweedFS bucket `avatars`, read-only (GET, HEAD)
+- `APP_DOMAIN`, every other path – web
+- `API_DOMAIN` – API, WebSockets included
 
-- Serve the web app and the API on the **same site**, for example
-  `app.example.com` and `api.example.com`. The refresh cookie is `SameSite=Lax`, so a
-  different registrable domain would stop sessions from refreshing.
-- Forward WebSocket upgrades for `/socket.io/` to the API.
-- Set `TRUST_PROXY` to the number of proxies in front of the API.
-- Register the production callback URLs in the Discord developer portal.
+- `APP_DOMAIN` and `API_DOMAIN` must be the **same site**, for example
+  `mygame.duckdns.org` and `api.mygame.duckdns.org`. The refresh cookie is
+  `SameSite=Lax`, so unrelated domains would stop sessions from refreshing.
+- The compose file derives the public URLs, Discord callback URLs and
+  `TRUST_PROXY=1` from the two hostnames.
+- Register both Discord callback URLs in the Discord developer portal.
+
+### Backups
+
+`deploy/backup.sh` dumps the database to `~/backups` and keeps 7 days of dumps.
+Run it from cron.
 
 ### Scaling
 
