@@ -138,6 +138,7 @@ export class MatchesService {
           .filter((team) => team.id === result.winnerTeamId)
           .flatMap((team) => team.members.flatMap((m) => m.userId ?? [])),
       });
+      this.realtime.publishActivity(this.participantIds(result));
       this.realtime.emitToUsers(
         this.participantIds(result),
         RealtimeEvent.MatchFinished,
@@ -172,7 +173,7 @@ export class MatchesService {
       return rating;
     };
 
-    return this.prisma.$transaction(async (tx) => {
+    const matchId = await this.prisma.$transaction(async (tx) => {
       const match = await tx.match.create({
         data: { mode, status: 'ONGOING' },
         select: { id: true },
@@ -212,6 +213,9 @@ export class MatchesService {
 
       return match.id;
     });
+
+    this.realtime.publishActivity(players.map((player) => player.userId));
+    return matchId;
   }
 
   private async visibleMatch(

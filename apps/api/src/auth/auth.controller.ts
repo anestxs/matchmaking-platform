@@ -31,6 +31,7 @@ import { VerifyEmailDto } from './dto/verify-email.dto';
 import { DiscordLinkErrorFilter } from './filters/discord-link-error.filter';
 import { DiscordLoginErrorFilter } from './filters/discord-login-error.filter';
 import { DiscordAuthGuard } from './guards/discord-auth.guard';
+import { DiscordCallbackGuard } from './guards/discord-callback.guard';
 import { DiscordLinkGuard } from './guards/discord-link.guard';
 import { TokenService } from './token.service';
 
@@ -123,9 +124,9 @@ export class AuthController {
   }
 
   @Public()
-  @UseGuards(DiscordAuthGuard)
-  @Get('discord/callback')
   @UseFilters(DiscordLoginErrorFilter)
+  @UseGuards(DiscordCallbackGuard)
+  @Get('discord/callback')
   async discordAuthCallback(
     @CurrentUser() user: { userId: string },
     @Res() res: Response,

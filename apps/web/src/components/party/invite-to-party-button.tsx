@@ -5,6 +5,7 @@ import PlusIcon from '@/assets/icons/plus.svg';
 import { useParty, usePartyMutations } from '@/components/party/use-party';
 import { IconButton } from '@/components/ui/icon-button';
 import { type FriendUser, playerId } from '@/lib/friends';
+import { friendActivity } from '@/lib/party';
 
 type InviteToPartyButtonProps = {
   userId: string;
@@ -18,6 +19,7 @@ export function InviteToPartyButton({ userId, friend }: InviteToPartyButtonProps
 
   const canInvite =
     data !== undefined &&
+    friendActivity(data, friend.id) === null &&
     (!party ||
       (party.leaderId === userId &&
         party.members.length < party.size &&

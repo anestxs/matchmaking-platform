@@ -161,6 +161,29 @@ export class FriendsService {
     );
   }
 
+  async friendIdsOf(userIds: string[]): Promise<string[]> {
+    const ids = new Set(userIds);
+    const rows = await this.prisma.friendship.findMany({
+      where: {
+        status: 'ACCEPTED',
+        OR: [
+          { requesterId: { in: userIds } },
+          { addresseeId: { in: userIds } },
+        ],
+      },
+      select: { requesterId: true, addresseeId: true },
+    });
+
+    return [
+      ...new Set(
+        rows.flatMap((row) => [
+          ...(ids.has(row.requesterId) ? [row.addresseeId] : []),
+          ...(ids.has(row.addresseeId) ? [row.requesterId] : []),
+        ]),
+      ),
+    ];
+  }
+
   private async resolveExisting(
     friendship: FriendshipModel,
     userId: string,

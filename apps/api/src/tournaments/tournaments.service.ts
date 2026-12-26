@@ -526,6 +526,7 @@ export class TournamentsService implements OnModuleInit, OnModuleDestroy {
     this.realtime.emitToUsers(audience, RealtimeEvent.TournamentChanged, {
       tournamentId,
     });
+    this.realtime.publishActivity(audience);
     return { success: true };
   }
 
@@ -999,6 +1000,7 @@ export class TournamentsService implements OnModuleInit, OnModuleDestroy {
     this.realtime.emitToUsers(audience, RealtimeEvent.TournamentChanged, {
       tournamentId,
     });
+    this.realtime.publishActivity(audience);
   }
 
   private async view(tournamentId: string) {

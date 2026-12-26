@@ -24,6 +24,7 @@ const DISCORD_ERRORS: Record<string, string> = {
   discord_email_missing:
     'Your Discord account has no verified email. Add one in Discord, then try again.',
   discord_failed: 'Discord sign-in did not finish. Try again.',
+  discord_state_mismatch: 'Discord sign-in could not be verified. Start it again from this page.',
 };
 
 const loginSchema = z.object({

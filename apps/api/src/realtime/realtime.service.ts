@@ -12,7 +12,10 @@ export class RealtimeService {
   private server?: Server;
   private readonly presence = new Subject<PresenceChange>();
 
+  private readonly activity = new Subject<string[]>();
+
   readonly presence$ = this.presence.asObservable();
+  readonly activity$ = this.activity.asObservable();
 
   attach(server: Server) {
     this.server = server;
@@ -40,5 +43,9 @@ export class RealtimeService {
 
   publishPresence(change: PresenceChange) {
     this.presence.next(change);
+  }
+
+  publishActivity(userIds: string[]) {
+    if (userIds.length > 0) this.activity.next(userIds);
   }
 }

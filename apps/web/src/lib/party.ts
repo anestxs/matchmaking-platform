@@ -52,10 +52,16 @@ export type FriendParty = {
   requestId: string | null;
 };
 
+export type FriendActivity = {
+  friendId: string;
+  activity: 'tournament' | 'match';
+};
+
 export type PartyState = {
   party: Party | null;
   invitations: IncomingPartyInvitation[];
   friendParties: FriendParty[];
+  friendActivities: FriendActivity[];
 };
 
 export function partyQueryKey(userId: string) {
@@ -71,7 +77,15 @@ export function invitationDetail(invitation: IncomingPartyInvitation) {
   return `${modeLabel(invitation.mode)} party, ${invitation.memberCount} ${players}`;
 }
 
+export function friendActivity(state: PartyState | undefined, friendId: string) {
+  return state?.friendActivities.find((entry) => entry.friendId === friendId)?.activity ?? null;
+}
+
 export function friendPartyDetail(state: PartyState | undefined, friendId: string) {
+  const activity = friendActivity(state, friendId);
+  if (activity === 'match') return 'In a match';
+  if (activity === 'tournament') return 'In a tournament';
+
   const friendParty = state?.friendParties.find((entry) => entry.friendId === friendId);
 
   if (!friendParty) return undefined;
