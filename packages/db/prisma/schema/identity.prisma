@@ -37,6 +37,7 @@ model User {
   conversationMessages          ConversationMessage[]
   tournamentEntries             TournamentEntryMember[]
   createdTournaments            Tournament[]
+  tournamentParticipations      TournamentParticipant[]
   sentTournamentInvitations     TournamentInvitation[]  @relation("TournamentInvitationInviter")
   receivedTournamentInvitations TournamentInvitation[]  @relation("TournamentInvitationInvitee")
 

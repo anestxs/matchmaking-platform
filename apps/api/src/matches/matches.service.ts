@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Subject } from 'rxjs';
 import type { Mode } from '@matchmaking/db';
 import { MatchResultProvider } from './match-result-provider';
 import { MATCH_INCLUDE, type MatchWithTeams, toMatchView } from './match-view';
@@ -14,10 +15,14 @@ import { RealtimeService } from '../realtime/realtime.service';
 
 export type TeamDraft = { userId: string; partyId?: string }[];
 
+export type FinishedMatch = { matchId: string; winnerUserIds: string[] };
+
 const HISTORY_PAGE_SIZE = 20;
 
 @Injectable()
 export class MatchesService {
+  readonly finished$ = new Subject<FinishedMatch>();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly ratings: RatingsService,
@@ -59,11 +64,11 @@ export class MatchesService {
   }
 
   async get(userId: string, matchId: string) {
-    return this.view(await this.participantMatch(userId, matchId));
+    return this.view(await this.visibleMatch(userId, matchId));
   }
 
   async finish(userId: string, matchId: string) {
-    const match = await this.participantMatch(userId, matchId);
+    const match = await this.visibleMatch(userId, matchId);
 
     if (match.status === 'COMPLETED') return this.view(match);
 
@@ -71,7 +76,10 @@ export class MatchesService {
       throw new ConflictException('This match was cancelled.');
     }
 
-    if (!match.teams.some((team) => team.captainId === userId)) {
+    const isCaptain = match.teams.some((team) => team.captainId === userId);
+    const isOrganizer = match.tournamentMatch?.tournament.creatorId === userId;
+
+    if (!isCaptain && !isOrganizer) {
       throw new ForbiddenException('Only a team captain can finish the game.');
     }
 
@@ -93,6 +101,8 @@ export class MatchesService {
           .filter((team) => (team.id === winnerTeamId) === won)
           .flatMap((team) => team.members)
           .flatMap((member) => member.userId ?? []);
+
+      if (match.tournamentMatch) return true;
 
       const changes = await this.ratings.applyResult(
         tx,
@@ -122,6 +132,12 @@ export class MatchesService {
     });
 
     if (finished) {
+      this.finished$.next({
+        matchId: result.id,
+        winnerUserIds: result.teams
+          .filter((team) => team.id === result.winnerTeamId)
+          .flatMap((team) => team.members.flatMap((m) => m.userId ?? [])),
+      });
       this.realtime.emitToUsers(
         this.participantIds(result),
         RealtimeEvent.MatchFinished,
@@ -198,14 +214,17 @@ export class MatchesService {
     });
   }
 
-  private async participantMatch(
+  private async visibleMatch(
     userId: string,
     matchId: string,
   ): Promise<MatchWithTeams> {
     const match = await this.prisma.match.findFirst({
       where: {
         id: matchId,
-        teams: { some: { members: { some: { userId } } } },
+        OR: [
+          { teams: { some: { members: { some: { userId } } } } },
+          { tournamentMatch: { tournament: { creatorId: userId } } },
+        ],
       },
       include: MATCH_INCLUDE,
     });

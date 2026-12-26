@@ -9,6 +9,7 @@ import {
   fetchMatch,
   type MatchCancelled,
   type MatchFinished,
+  type MatchStarted,
   outcomeFor,
   type QueueStopped,
 } from '@/lib/matchmaking';
@@ -30,9 +31,13 @@ export function MatchmakingEvents({ user }: { user: User }) {
   useRealtimeEvent(RealtimeEvent.MatchFound, refresh);
   useRealtimeEvent(RealtimeEvent.MatchReadyProgress, refresh);
 
-  useRealtimeEvent(RealtimeEvent.MatchStarted, () => {
+  useRealtimeEvent<MatchStarted>(RealtimeEvent.MatchStarted, ({ tournamentId }) => {
     void refresh();
-    toast.success('Everyone accepted. The match has started.');
+    toast.success(
+      tournamentId
+        ? 'Your tournament match has started.'
+        : 'Everyone accepted. The match has started.',
+    );
   });
 
   useRealtimeEvent<QueueStopped>(RealtimeEvent.QueueStopped, ({ reason }) => {
