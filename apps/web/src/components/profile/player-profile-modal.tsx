@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { ProfileFriendButton } from '@/components/profile/profile-friend-button';
 import { MatchHistorySection } from '@/components/stats/match-history-section';
 import { RatingTile } from '@/components/stats/rating-tile';
 import { StatsHeading } from '@/components/stats/stats-heading';
@@ -43,7 +44,7 @@ export function PlayerProfileModal({ userId, open, onClose }: PlayerProfileModal
       <div className="flex flex-col gap-6">
         <div className="flex items-center gap-4">
           <Avatar name={user.displayName ?? user.nickname} src={user.avatarUrl} size="lg" />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="truncate text-2xl font-semibold tracking-tight">
               <span className="bg-linear-to-r from-brand to-accent bg-clip-text text-transparent">
                 {user.nickname}
@@ -57,6 +58,7 @@ export function PlayerProfileModal({ userId, open, onClose }: PlayerProfileModal
                 : ' · No games yet'}
             </p>
           </div>
+          {viewer ? <ProfileFriendButton viewerId={viewer.id} user={user} /> : null}
         </div>
 
         <section aria-label="Ratings">

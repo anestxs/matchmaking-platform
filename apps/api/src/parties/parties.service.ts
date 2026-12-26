@@ -58,11 +58,17 @@ export class PartiesService {
       }),
       this.friendParties(userId),
     ]);
+    const friendIds = await this.friends.friendIds(userId);
+    const activities = await this.activitiesOf(this.prisma, friendIds);
 
     return {
       party: membership ? toPartyView(membership.party) : null,
       invitations: invitations.map(toIncomingInvitationView),
       friendParties,
+      friendActivities: [...activities].map(([friendId, activity]) => ({
+        friendId,
+        activity,
+      })),
     };
   }
 
@@ -678,23 +684,39 @@ export class PartiesService {
   }
 
   private async busyWith(tx: Tx, userId: string): Promise<Busy | null> {
-    const [tournament, match] = await Promise.all([
-      tx.tournamentParticipant.findFirst({
+    const busy = await this.activitiesOf(tx, [userId]);
+    return busy.get(userId) ?? null;
+  }
+
+  private async activitiesOf(
+    db: Tx,
+    userIds: string[],
+  ): Promise<Map<string, Busy>> {
+    if (userIds.length === 0) return new Map();
+
+    const [tournaments, matches] = await Promise.all([
+      db.tournamentParticipant.findMany({
         where: {
-          userId,
+          userId: { in: userIds },
           tournament: { status: { in: [...ACTIVE_TOURNAMENT_STATUSES] } },
         },
-        select: { id: true },
+        select: { userId: true },
       }),
-      tx.matchTeamMember.findFirst({
-        where: { userId, matchTeam: { match: { status: 'ONGOING' } } },
-        select: { id: true },
+      db.matchTeamMember.findMany({
+        where: {
+          userId: { in: userIds },
+          matchTeam: { match: { status: 'ONGOING' } },
+        },
+        select: { userId: true },
       }),
     ]);
 
-    if (tournament) return 'tournament';
-    if (match) return 'match';
-    return null;
+    const busy = new Map<string, Busy>();
+    for (const { userId } of tournaments) busy.set(userId, 'tournament');
+    for (const { userId } of matches) {
+      if (userId) busy.set(userId, 'match');
+    }
+    return busy;
   }
 
   private async transaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {

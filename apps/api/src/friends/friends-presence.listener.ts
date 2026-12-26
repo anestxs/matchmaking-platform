@@ -15,7 +15,7 @@ import { RealtimeService } from '../realtime/realtime.service';
 @Injectable()
 export class FriendsPresenceListener implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(FriendsPresenceListener.name);
-  private subscription?: Subscription;
+  private readonly subscriptions: Subscription[] = [];
 
   constructor(
     private readonly realtime: RealtimeService,
@@ -23,15 +23,27 @@ export class FriendsPresenceListener implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    this.subscription = this.realtime.presence$.subscribe((change) => {
-      this.notifyFriends(change).catch((error: unknown) =>
-        this.logger.warn(`Could not broadcast presence: ${String(error)}`),
-      );
-    });
+    this.subscriptions.push(
+      this.realtime.presence$.subscribe((change) => {
+        this.notifyFriends(change).catch((error: unknown) =>
+          this.logger.warn(`Could not broadcast presence: ${String(error)}`),
+        );
+      }),
+      this.realtime.activity$.subscribe((userIds) => {
+        this.notifyActivity(userIds).catch((error: unknown) =>
+          this.logger.warn(`Could not broadcast activity: ${String(error)}`),
+        );
+      }),
+    );
   }
 
   onModuleDestroy() {
-    this.subscription?.unsubscribe();
+    for (const subscription of this.subscriptions) subscription.unsubscribe();
+  }
+
+  private async notifyActivity(userIds: string[]) {
+    const friendIds = await this.friends.friendIdsOf(userIds);
+    this.realtime.emitToUsers(friendIds, RealtimeEvent.FriendsChanged);
   }
 
   private async notifyFriends(change: PresenceChange) {

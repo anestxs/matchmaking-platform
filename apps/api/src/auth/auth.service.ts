@@ -133,7 +133,7 @@ export class AuthService {
   }
 
   async validateDiscordUser(profile: Profile) {
-    const { id: discordId, username, global_name, email } = profile;
+    const { id: discordId, username, email } = profile;
 
     const account = await this.prisma.oAuthAccount.findUnique({
       where: {
@@ -166,7 +166,7 @@ export class AuthService {
             nickname: sanitedNickname,
             tag: tag,
             email: email.toLowerCase(),
-            displayName: global_name ?? sanitedNickname,
+            displayName: sanitedNickname,
             emailVerifiedAt: new Date(),
             oauthAccounts: {
               create: {
