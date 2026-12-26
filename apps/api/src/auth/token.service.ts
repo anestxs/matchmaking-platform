@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Inject,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -14,6 +15,22 @@ interface RefreshPayload {
   sub: string;
   sid: string;
   jti: string;
+}
+
+interface SessionRecord {
+  userId: string;
+  jti: string;
+  device?: string | null;
+  createdAt?: number;
+  lastUsedAt?: number;
+}
+
+export interface SessionView {
+  id: string;
+  device: string | null;
+  createdAt: string | null;
+  lastUsedAt: string | null;
+  current: boolean;
 }
 
 export interface EmailChange {
@@ -38,12 +55,69 @@ export class TokenService {
     return this.jwt.signAsync({ sub: userId });
   }
 
-  async issueRefreshToken(userId: string): Promise<string> {
+  async issueRefreshToken(
+    userId: string,
+    device: string | null = null,
+  ): Promise<string> {
     const sid = randomUUID();
     const jti = randomUUID();
+    const now = Date.now();
 
-    await this.storeSession(sid, userId, jti);
+    await this.storeSession(sid, {
+      userId,
+      jti,
+      device,
+      createdAt: now,
+      lastUsedAt: now,
+    });
     return this.signRefreshToken(userId, sid, jti);
+  }
+
+  async listSessions(
+    userId: string,
+    currentSid?: string,
+  ): Promise<SessionView[]> {
+    const indexKey = this.userSessionsKey(userId);
+    const now = Math.floor(Date.now() / 1000);
+    const sids = await this.redis.zrangebyscore(indexKey, now, '+inf');
+
+    if (sids.length === 0) return [];
+
+    const raws = await this.redis.mget(sids.map((sid) => this.sessionKey(sid)));
+    const toIso = (value?: number) =>
+      value === undefined ? null : new Date(value).toISOString();
+
+    return sids
+      .flatMap((sid, index) => {
+        const raw = raws[index];
+        if (!raw) return [];
+
+        const session = JSON.parse(raw) as SessionRecord;
+        return [
+          {
+            id: sid,
+            device: session.device ?? null,
+            createdAt: toIso(session.createdAt),
+            lastUsedAt: toIso(session.lastUsedAt),
+            current: sid === currentSid,
+          },
+        ];
+      })
+      .sort(
+        (a, b) =>
+          Number(b.current) - Number(a.current) ||
+          (b.lastUsedAt ?? '').localeCompare(a.lastUsedAt ?? ''),
+      );
+  }
+
+  async revokeSession(userId: string, sid: string): Promise<void> {
+    const score = await this.redis.zscore(this.userSessionsKey(userId), sid);
+
+    if (score === null) {
+      throw new NotFoundException('This session has already ended.');
+    }
+
+    await this.removeSession(sid, userId);
   }
 
   async revokeRefreshToken(token: string): Promise<void> {
@@ -69,14 +143,14 @@ export class TokenService {
     return Number(this.config.getOrThrow('JWT_REFRESH_TTL'));
   }
 
-  private async storeSession(sid: string, userId: string, jti: string) {
+  private async storeSession(sid: string, session: SessionRecord) {
     const ttl = this.refreshTtlSeconds();
     const now = Math.floor(Date.now() / 1000);
-    const indexKey = this.userSessionsKey(userId);
+    const indexKey = this.userSessionsKey(session.userId);
 
     await this.redis
       .multi()
-      .set(this.sessionKey(sid), JSON.stringify({ userId, jti }), 'EX', ttl)
+      .set(this.sessionKey(sid), JSON.stringify(session), 'EX', ttl)
       .zadd(indexKey, now + ttl, sid)
       .zremrangebyscore(indexKey, '-inf', now)
       .expire(indexKey, ttl)
@@ -119,7 +193,7 @@ export class TokenService {
     if (!raw) {
       throw new UnauthorizedException('Session expired.');
     }
-    const session = JSON.parse(raw) as { userId: string; jti: string };
+    const session = JSON.parse(raw) as SessionRecord;
 
     if (session.jti !== payload.jti) {
       await this.removeSession(payload.sid, session.userId);
@@ -127,7 +201,11 @@ export class TokenService {
     }
 
     const newJti = randomUUID();
-    await this.storeSession(payload.sid, session.userId, newJti);
+    await this.storeSession(payload.sid, {
+      ...session,
+      jti: newJti,
+      lastUsedAt: Date.now(),
+    });
     const refreshToken = await this.signRefreshToken(
       session.userId,
       payload.sid,
@@ -155,15 +233,15 @@ export class TokenService {
     );
   }
 
+  async isLinkTokenActive(token: string): Promise<boolean> {
+    const payload = await this.decodeLinkToken(token).catch(() => null);
+    if (!payload) return false;
+
+    return (await this.redis.exists(this.linkTokenKey(payload.jti))) === 1;
+  }
+
   async verifyLinkToken(token: string): Promise<string> {
-    let payload: LinkTokenPayload;
-    try {
-      payload = await this.jwt.verifyAsync<LinkTokenPayload>(token, {
-        secret: this.config.getOrThrow<string>('JWT_LINK_SECRET'),
-      });
-    } catch {
-      throw new UnauthorizedException('Invalid or expired link token.');
-    }
+    const payload = await this.decodeLinkToken(token);
 
     const deleted = await this.redis.del(this.linkTokenKey(payload.jti));
     if (deleted === 0) {
@@ -171,6 +249,16 @@ export class TokenService {
     }
 
     return payload.sub;
+  }
+
+  private async decodeLinkToken(token: string): Promise<LinkTokenPayload> {
+    try {
+      return await this.jwt.verifyAsync<LinkTokenPayload>(token, {
+        secret: this.config.getOrThrow<string>('JWT_LINK_SECRET'),
+      });
+    } catch {
+      throw new UnauthorizedException('Invalid or expired link token.');
+    }
   }
 
   private linkTokenKey(jti: string) {

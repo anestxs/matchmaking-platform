@@ -2,9 +2,12 @@ import {
   Body,
   Controller,
   Delete,
+  BadRequestException,
   Get,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseUUIDPipe,
   Post,
   Req,
   Res,
@@ -32,6 +35,7 @@ import { DiscordLinkErrorFilter } from './filters/discord-link-error.filter';
 import { DiscordLoginErrorFilter } from './filters/discord-login-error.filter';
 import { DiscordAuthGuard } from './guards/discord-auth.guard';
 import { DiscordCallbackGuard } from './guards/discord-callback.guard';
+import { DiscordLinkStartGuard } from './guards/discord-link-start.guard';
 import { DiscordLinkGuard } from './guards/discord-link.guard';
 import { TokenService } from './token.service';
 
@@ -48,10 +52,13 @@ export class AuthController {
   @Post('register')
   async register(
     @Body() dto: RegisterDto,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { user, accessToken, refreshToken } =
-      await this.authService.register(dto);
+    const { user, accessToken, refreshToken } = await this.authService.register(
+      dto,
+      deviceOf(req),
+    );
     this.setRefreshCookie(res, refreshToken);
 
     return { user, accessToken };
@@ -63,10 +70,13 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() dto: LoginDto,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { user, accessToken, refreshToken } =
-      await this.authService.login(dto);
+    const { user, accessToken, refreshToken } = await this.authService.login(
+      dto,
+      deviceOf(req),
+    );
     this.setRefreshCookie(res, refreshToken);
 
     return { user, accessToken };
@@ -106,6 +116,12 @@ export class AuthController {
     return { accessToken };
   }
 
+  private currentSid(req: Request) {
+    return this.tokens.readSessionId(
+      req.cookies?.['refresh_token'] as string | undefined,
+    );
+  }
+
   private setRefreshCookie(res: Response, token: string) {
     res.cookie('refresh_token', token, {
       httpOnly: true,
@@ -129,9 +145,13 @@ export class AuthController {
   @Get('discord/callback')
   async discordAuthCallback(
     @CurrentUser() user: { userId: string },
+    @Req() req: Request,
     @Res() res: Response,
   ) {
-    const refreshToken = await this.tokens.issueRefreshToken(user.userId);
+    const refreshToken = await this.tokens.issueRefreshToken(
+      user.userId,
+      deviceOf(req),
+    );
     this.setRefreshCookie(res, refreshToken);
     res.redirect(this.config.getOrThrow<string>('FRONTEND_URL'));
   }
@@ -153,7 +173,8 @@ export class AuthController {
   }
 
   @Public()
-  @UseGuards(DiscordLinkGuard)
+  @UseFilters(DiscordLinkErrorFilter)
+  @UseGuards(DiscordLinkStartGuard)
   @Get('discord/link')
   discordLink() {
     // This route is protected by the DiscordLinkGuard, which will handle the redirect to Discord for linking.
@@ -175,6 +196,41 @@ export class AuthController {
     return this.authService.unlinkDiscordAccount(user.userId);
   }
 
+  @Get('sessions')
+  async sessions(@CurrentUser() user: { userId: string }, @Req() req: Request) {
+    return this.tokens.listSessions(user.userId, await this.currentSid(req));
+  }
+
+  @Post('sessions/revoke-others')
+  @HttpCode(HttpStatus.OK)
+  async revokeOtherSessions(
+    @CurrentUser() user: { userId: string },
+    @Req() req: Request,
+  ) {
+    const currentSid = await this.currentSid(req);
+
+    if (!currentSid) {
+      throw new BadRequestException('Sign in again to manage your devices.');
+    }
+
+    await this.tokens.revokeAllSessions(user.userId, currentSid);
+    return { success: true };
+  }
+
+  @Delete('sessions/:sid')
+  async revokeSession(
+    @CurrentUser() user: { userId: string },
+    @Param('sid', ParseUUIDPipe) sid: string,
+    @Req() req: Request,
+  ) {
+    if (sid === (await this.currentSid(req))) {
+      throw new BadRequestException('Use Sign out to end this session.');
+    }
+
+    await this.tokens.revokeSession(user.userId, sid);
+    return { success: true };
+  }
+
   @Post('password/change')
   @HttpCode(HttpStatus.OK)
   async changePassword(
@@ -182,8 +238,7 @@ export class AuthController {
     @Body() dto: ChangePasswordDto,
     @Req() req: Request,
   ) {
-    const refreshToken = req.cookies?.['refresh_token'] as string | undefined;
-    const currentSid = await this.tokens.readSessionId(refreshToken);
+    const currentSid = await this.currentSid(req);
 
     return this.authService.changePassword(
       user.userId,
@@ -253,4 +308,8 @@ export class AuthController {
 
     return result;
   }
+}
+
+function deviceOf(req: Request): string | null {
+  return req.headers['user-agent']?.slice(0, 300) ?? null;
 }

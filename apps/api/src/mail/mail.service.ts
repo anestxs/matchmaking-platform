@@ -11,10 +11,15 @@ export class MailService {
   private readonly transporter: Transporter;
 
   constructor(private readonly config: ConfigService) {
+    const user = this.config.get<string>('SMTP_USER');
+
     this.transporter = createTransport({
       host: this.config.getOrThrow<string>('SMTP_HOST'),
       port: Number(this.config.getOrThrow<string>('SMTP_PORT')),
-      secure: false,
+      secure: this.config.get<string>('SMTP_SECURE') === 'true',
+      auth: user
+        ? { user, pass: this.config.getOrThrow<string>('SMTP_PASSWORD') }
+        : undefined,
     });
   }
 

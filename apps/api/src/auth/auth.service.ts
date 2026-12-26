@@ -41,7 +41,10 @@ export class AuthService {
     private readonly users: UsersService,
   ) {}
 
-  async register({ nickname, tag, password, email }: RegisterDto) {
+  async register(
+    { nickname, tag, password, email }: RegisterDto,
+    device: string | null,
+  ) {
     const passwordHash = await argon2.hash(password);
 
     try {
@@ -56,7 +59,7 @@ export class AuthService {
         include: PUBLIC_USER_INCLUDE,
       });
       const accessToken = await this.tokens.issueAccessToken(user.id);
-      const refreshToken = await this.tokens.issueRefreshToken(user.id);
+      const refreshToken = await this.tokens.issueRefreshToken(user.id, device);
 
       return { user: toPublicUser(user), accessToken, refreshToken };
     } catch (error) {
@@ -72,7 +75,7 @@ export class AuthService {
     }
   }
 
-  async login({ identifier, password }: LoginDto) {
+  async login({ identifier, password }: LoginDto, device: string | null) {
     const user = await this.findByIdentifier(identifier);
 
     const hash = user?.passwordHash ?? (await this.getDummyHash());
@@ -83,7 +86,7 @@ export class AuthService {
     }
 
     const accessToken = await this.tokens.issueAccessToken(user.id);
-    const refreshToken = await this.tokens.issueRefreshToken(user.id);
+    const refreshToken = await this.tokens.issueRefreshToken(user.id, device);
 
     return { user: toPublicUser(user), accessToken, refreshToken };
   }

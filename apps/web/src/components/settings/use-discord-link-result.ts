@@ -9,6 +9,7 @@ const DISCORD_LINK_ERRORS: Record<string, string> = {
   discord_already_linked: 'Your account already has a Discord account connected.',
   discord_account_taken:
     'This Discord account is connected to another player. Sign in to that account and disconnect it first.',
+  discord_link_expired: 'That connection link has expired. Try connecting again.',
   discord_failed: 'Discord connection did not finish. Try again.',
 };
 
