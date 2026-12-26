@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { Geist } from 'next/font/google';
 import clsx from 'clsx';
+import { ChatCenter } from '@/components/chat/chat-center';
+import { ChatDrawerProvider } from '@/components/chat/chat-drawer-context';
 import { FriendsDrawerProvider } from '@/components/friends/friends-drawer-context';
 import { MatchmakingRealtime } from '@/components/matchmaking/matchmaking-realtime';
 import { PartyRealtime } from '@/components/party/party-realtime';
@@ -54,16 +56,19 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <RealtimeProvider>
               <FriendsDrawerProvider>
                 <StatsDrawerProvider>
-                  <SiteLogo />
-                  <div className="fixed top-4 right-4 z-50 hidden items-center gap-2 sm:flex">
-                    <SettingsLink />
-                    <ThemeToggle />
-                  </div>
-                  <MobileMenu />
-                  {children}
-                  <Toaster />
-                  <PartyRealtime />
-                  <MatchmakingRealtime />
+                  <ChatDrawerProvider>
+                    <SiteLogo />
+                    <div className="fixed top-4 right-4 z-50 hidden items-center gap-2 sm:flex">
+                      <SettingsLink />
+                      <ThemeToggle />
+                    </div>
+                    <MobileMenu />
+                    {children}
+                    <Toaster />
+                    <PartyRealtime />
+                    <MatchmakingRealtime />
+                    <ChatCenter />
+                  </ChatDrawerProvider>
                 </StatsDrawerProvider>
               </FriendsDrawerProvider>
             </RealtimeProvider>

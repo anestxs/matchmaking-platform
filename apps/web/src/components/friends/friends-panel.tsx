@@ -3,8 +3,10 @@
 import { toast } from 'sonner';
 import CheckIcon from '@/assets/icons/check.svg';
 import XIcon from '@/assets/icons/x.svg';
+import { MessageFriendButton } from '@/components/chat/message-friend-button';
 import { AddFriendForm } from '@/components/friends/add-friend-form';
 import { FriendRow } from '@/components/friends/friend-row';
+import { useFriendsDrawer } from '@/components/friends/friends-drawer-context';
 import { FriendsGroup } from '@/components/friends/friends-group';
 import { useFriendMutations, useFriends } from '@/components/friends/use-friends';
 import { AskToJoinButton } from '@/components/party/ask-to-join-button';
@@ -28,6 +30,7 @@ export function FriendsPanel({ user, focusAddFriend = false }: FriendsPanelProps
   const { data, isPending, isError, refetch } = useFriends(user.id);
   const { accept, remove } = useFriendMutations(user.id);
   const { data: partyState } = useParty(user.id);
+  const { closeDrawer } = useFriendsDrawer();
 
   const isBusy = (entry: FriendEntry) =>
     (accept.isPending && accept.variables === entry.id) ||
@@ -96,6 +99,7 @@ export function FriendsPanel({ user, focusAddFriend = false }: FriendsPanelProps
                   <AskToJoinButton userId={user.id} friend={entry.user} />
                   <CancelJoinRequestButton userId={user.id} friend={entry.user} />
                   <InviteToPartyButton userId={user.id} friend={entry.user} />
+                  <MessageFriendButton userId={user.id} friend={entry.user} onOpen={closeDrawer} />
                   <IconButton
                     label={`Remove ${playerId(entry.user)} from friends`}
                     tone="danger"

@@ -23,6 +23,9 @@ type DrawerProps = {
   size?: keyof typeof SIZES;
   title: string;
   onClose: () => void;
+  onBack?: () => void;
+  footer?: ReactNode;
+  headerActions?: ReactNode;
   children: ReactNode;
 };
 
@@ -32,6 +35,9 @@ export function Drawer({
   size = 'md',
   title,
   onClose,
+  onBack,
+  footer,
+  headerActions,
   children,
 }: DrawerProps) {
   const { ref, onCancel, onClick } = useModalDialog(open, onClose);
@@ -54,8 +60,17 @@ export function Drawer({
         'motion-reduce:transition-none motion-reduce:backdrop:transition-none',
       )}
     >
-      <DialogHeader titleId={titleId} title={title} onClose={onClose} />
+      <DialogHeader
+        titleId={titleId}
+        title={title}
+        onClose={onClose}
+        onBack={onBack}
+        actions={headerActions}
+      />
       <DialogBody>{children}</DialogBody>
+      {footer ? (
+        <div className="shrink-0 border-t border-border px-6 pt-3 pb-5">{footer}</div>
+      ) : null}
     </dialog>
   );
 }
