@@ -4,10 +4,37 @@ x-api-env: &api-env
   env_file: .env
   environment:
     NODE_ENV: production
+    TRUST_PROXY: 1
+    FRONTEND_URL: https://${APP_DOMAIN}
     DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     REDIS_URL: redis://redis:6379
+    DISCORD_CALLBACK_URL: https://${API_DOMAIN}/auth/discord/callback
+    DISCORD_LINK_CALLBACK_URL: https://${API_DOMAIN}/auth/discord/link/callback
+    STORAGE_ENDPOINT: http://storage:8333
+    STORAGE_REGION: us-east-1
+    STORAGE_BUCKET: avatars
+    STORAGE_PUBLIC_URL: https://${APP_DOMAIN}/avatars
 
 services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+      - web
+
   postgres:
     image: postgres:17
     restart: unless-stopped
@@ -35,6 +62,16 @@ services:
       timeout: 5s
       retries: 10
 
+  storage:
+    image: chrislusf/seaweedfs:latest
+    restart: unless-stopped
+    command: ['mini', '-dir=/data', '-master.telemetry=false']
+    environment:
+      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY}
+    volumes:
+      - storage-data:/data
+
   migrate:
     build:
       context: .
@@ -53,26 +90,27 @@ services:
       target: runtime
     <<: *api-env
     restart: unless-stopped
-    ports:
-      - '127.0.0.1:${API_PORT:-3000}:3000'
     depends_on:
       migrate:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+      storage:
+        condition: service_started
 
   web:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+        NEXT_PUBLIC_API_URL: https://${API_DOMAIN}
     restart: unless-stopped
-    ports:
-      - '127.0.0.1:${WEB_PORT:-3001}:3001'
     depends_on:
       - api
 
 volumes:
+  caddy-data:
+  caddy-config:
   postgres-data:
   redis-data:
+  storage-data:

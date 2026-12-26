@@ -1,0 +1,22 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	handle /avatars/* {
+		@write not method GET HEAD
+		respond @write 405
+		reverse_proxy storage:8333
+	}
+
+	handle {
+		reverse_proxy web:3001
+	}
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:3000
+}
