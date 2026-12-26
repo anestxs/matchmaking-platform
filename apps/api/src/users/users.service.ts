@@ -10,12 +10,12 @@ import { AVATAR_MAX_BYTES, toAvatarImage } from './avatar-image';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { PUBLIC_USER_INCLUDE, toPublicUser } from './public-user';
 import { ChatService } from '../chat/chat.service';
-import { TournamentsService } from '../tournaments/tournaments.service';
 import { FRIEND_USER_SELECT } from '../friends/friend-view';
 import { isRecordNotFound, isUniqueViolation } from '../prisma/prisma-errors';
 import { PrismaService } from '../prisma/prisma.service';
 import { RatingsService } from '../ratings/ratings.service';
 import { StorageService } from '../storage/storage.service';
+import { TournamentsService } from '../tournaments/tournaments.service';
 
 @Injectable()
 export class UsersService {

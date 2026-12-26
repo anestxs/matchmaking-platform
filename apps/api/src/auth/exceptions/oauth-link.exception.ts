@@ -1,6 +1,9 @@
 import { ConflictException } from '@nestjs/common';
 
-export type OAuthLinkErrorReason = 'already_linked' | 'account_taken';
+export type OAuthLinkErrorReason =
+  | 'already_linked'
+  | 'account_taken'
+  | 'link_expired';
 
 export class OAuthLinkException extends ConflictException {
   constructor(

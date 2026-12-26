@@ -2,6 +2,7 @@ packages:
   - "apps/*"
   - "packages/*"
 allowBuilds:
+  '@matchmaking/db': false
   sharp: false
   '@prisma/engines': true
   argon2: true

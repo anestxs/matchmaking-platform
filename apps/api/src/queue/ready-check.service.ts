@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Mode } from '@matchmaking/db';
 import {
@@ -22,8 +27,9 @@ import { RealtimeService } from '../realtime/realtime.service';
 const READY_CHECK_TTL_MS = READY_CHECK_MS + 60_000;
 
 @Injectable()
-export class ReadyCheckService {
+export class ReadyCheckService implements OnModuleDestroy {
   private readonly logger = new Logger(ReadyCheckService.name);
+  private readonly timers = new Set<NodeJS.Timeout>();
 
   constructor(
     private readonly store: QueueStore,
@@ -50,6 +56,8 @@ export class ReadyCheckService {
     );
 
     if (claimed !== 1) return false;
+
+    this.expireAt(check.id, check.deadline);
 
     this.realtime.emitToUsers(check.userIds, RealtimeEvent.MatchFound, {
       readyCheckId: check.id,
@@ -128,6 +136,11 @@ export class ReadyCheckService {
     );
   }
 
+  onModuleDestroy() {
+    for (const timer of this.timers) clearTimeout(timer);
+    this.timers.clear();
+  }
+
   async expireDue() {
     const due = await this.store.redis.zrangebyscore(
       READY_CHECKS_KEY,
@@ -138,6 +151,23 @@ export class ReadyCheckService {
     for (const readyCheckId of due) {
       await this.fail(readyCheckId);
     }
+  }
+
+  private expireAt(readyCheckId: string, deadline: number) {
+    const timer = setTimeout(
+      () => {
+        this.timers.delete(timer);
+        this.fail(readyCheckId).catch((error: unknown) =>
+          this.logger.error(
+            `Ready check ${readyCheckId} did not expire`,
+            error,
+          ),
+        );
+      },
+      Math.max(0, deadline - Date.now()),
+    );
+    timer.unref();
+    this.timers.add(timer);
   }
 
   private async finalize(readyCheckId: string) {
